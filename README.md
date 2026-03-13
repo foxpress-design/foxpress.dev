@@ -2,7 +2,7 @@
 
 Personal site for Fox Jones. Full-stack developer and product builder.
 
-Part of [foxpress.design](https://foxpress.dev).
+Part of [foxpress.dev](https://foxpress.dev).
 
 Built as a single-page static site, hosted on GitHub Pages.
 
