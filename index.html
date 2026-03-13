@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>foxpress.dev - Philip Fox Jones</title>
+  <meta name="description" content="Philip Fox Jones - Full-stack developer & product builder. Creator of teebot.dev, Convergence, and more.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --accent: #7c7cff;
+      --accent-rgb: 124, 124, 255;
+      --bg-body: #0e0e1a;
+      --bg-card: #151525;
+      --bg-elevated: #1a1a2e;
+      --bg-surface: #121220;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --border-light: rgba(255, 255, 255, 0.1);
+      --text-primary: rgba(255, 255, 255, 1);
+      --text-secondary: rgba(255, 255, 255, 0.7);
+      --text-tertiary: rgba(255, 255, 255, 0.4);
+      --glow-opacity: 1;
+      --card-bg: rgba(255, 255, 255, 0.03);
+      --card-hover-shadow: rgba(0, 0, 0, 0.4);
+      --nav-bg: rgba(14, 14, 26, 0.85);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg-body: #f5f5f8;
+        --bg-card: #ffffff;
+        --bg-elevated: #ededf2;
+        --bg-surface: #f0f0f5;
+        --border-subtle: rgba(0, 0, 0, 0.06);
+        --border-light: rgba(0, 0, 0, 0.1);
+        --text-primary: rgba(0, 0, 0, 0.9);
+        --text-secondary: rgba(0, 0, 0, 0.6);
+        --text-tertiary: rgba(0, 0, 0, 0.4);
+        --glow-opacity: 0.4;
+        --card-bg: rgba(0, 0, 0, 0.02);
+        --card-hover-shadow: rgba(0, 0, 0, 0.08);
+        --nav-bg: rgba(245, 245, 248, 0.85);
+      }
+    }
+
+    :root[data-theme="light"] {
+      --bg-body: #f5f5f8;
+      --bg-card: #ffffff;
+      --bg-elevated: #ededf2;
+      --bg-surface: #f0f0f5;
+      --border-subtle: rgba(0, 0, 0, 0.06);
+      --border-light: rgba(0, 0, 0, 0.1);
+      --text-primary: rgba(0, 0, 0, 0.9);
+      --text-secondary: rgba(0, 0, 0, 0.6);
+      --text-tertiary: rgba(0, 0, 0, 0.4);
+      --glow-opacity: 0.4;
+      --card-bg: rgba(0, 0, 0, 0.02);
+      --card-hover-shadow: rgba(0, 0, 0, 0.08);
+      --nav-bg: rgba(245, 245, 248, 0.85);
+    }
+
+    :root[data-theme="dark"] {
+      --bg-body: #0e0e1a;
+      --bg-card: #151525;
+      --bg-elevated: #1a1a2e;
+      --bg-surface: #121220;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --border-light: rgba(255, 255, 255, 0.1);
+      --text-primary: rgba(255, 255, 255, 1);
+      --text-secondary: rgba(255, 255, 255, 0.7);
+      --text-tertiary: rgba(255, 255, 255, 0.4);
+      --glow-opacity: 1;
+      --card-bg: rgba(255, 255, 255, 0.03);
+      --card-hover-shadow: rgba(0, 0, 0, 0.4);
+      --nav-bg: rgba(14, 14, 26, 0.85);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+      background: var(--bg-body);
+      color: var(--text-secondary);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Nav */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: var(--nav-bg);
+      border-bottom: 1px solid var(--border-subtle);
+      height: 64px;
+      transition: background 0.3s ease;
+    }
+
+    .nav__inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav__logo {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .nav__logo span { color: var(--accent); }
+
+    .nav__right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .nav__link {
+      font-size: 13px;
+      color: var(--text-tertiary);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .nav__link:hover { color: var(--accent); }
+
+    .theme-toggle {
+      background: none;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 6px;
+      cursor: pointer;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+
+    :root[data-theme="dark"] .icon-moon,
+    :root:not([data-theme]) .icon-moon { display: none; }
+    :root[data-theme="light"] .icon-sun { display: none; }
+    :root[data-theme="dark"] .icon-sun { display: block; }
+    :root[data-theme="light"] .icon-moon { display: block; }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme]) .icon-sun { display: none; }
+      :root:not([data-theme]) .icon-moon { display: block; }
+    }
+
+    /* Container */
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 24px;
+      width: 100%;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 180px 24px 100px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero__glow {
+      position: absolute;
+      top: -100px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 700px;
+      height: 500px;
+      background: radial-gradient(ellipse at center, rgba(var(--accent-rgb), 0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      opacity: var(--glow-opacity, 1);
+    }
+
+    .hero .container { position: relative; z-index: 1; }
+
+    .hero__prompt {
+      font-size: 13px;
+      color: var(--text-tertiary);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero__prompt .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: var(--accent);
+      animation: blink 1s step-end infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .hero__name {
+      font-size: clamp(40px, 6vw, 64px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+    }
+
+    .hero__name .accent { color: var(--accent); }
+
+    .hero__tagline {
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--text-secondary);
+      max-width: 600px;
+      line-height: 1.5;
+      margin-bottom: 32px;
+      font-weight: 400;
+    }
+
+    .hero__links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hero__link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      background: var(--card-bg);
+    }
+
+    .hero__link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 20px rgba(var(--accent-rgb), calc(0.15 * var(--glow-opacity, 1)));
+    }
+
+    .hero__link svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* Section */
+    section { padding: 80px 24px; }
+
+    .section-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .section-heading {
+      font-size: clamp(24px, 3vw, 36px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--text-primary);
+      margin-bottom: 48px;
+    }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      max-width: 300px;
+      margin: 0 auto;
+      background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.3), transparent);
+    }
+
+    /* Projects Grid */
+    .projects__grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .project-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 28px;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .project-card:hover {
+      border-color: rgba(var(--accent-rgb), 0.3);
+      box-shadow: 0 8px 32px var(--card-hover-shadow);
+      transform: translateY(-2px);
+    }
+
+    .project-card__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .project-card__name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .project-card__tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(var(--accent-rgb), 0.1);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .project-card__desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .project-card__tech {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-top: auto;
+    }
+
+    .project-card--wide {
+      grid-column: span 2;
+    }
+
+    /* Skills */
+    .skills__grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .skill-tag {
+      font-size: 12px;
+      padding: 6px 14px;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      color: var(--text-secondary);
+      background: var(--card-bg);
+      font-family: inherit;
+    }
+
+    /* Client Work */
+    .clients__list {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .client-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s ease;
+      font-size: 14px;
+    }
+
+    .client-row:hover { color: var(--accent); }
+
+    .client-row__name { font-weight: 500; color: var(--text-primary); }
+
+    .client-row__type { font-size: 12px; color: var(--text-tertiary); }
+
+    /* Contact */
+    .contact {
+      padding: 100px 24px;
+      position: relative;
+    }
+
+    .contact__glow {
+      position: absolute;
+      bottom: -100px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 400px;
+      background: radial-gradient(ellipse at center, rgba(var(--accent-rgb), 0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      opacity: var(--glow-opacity, 1);
+    }
+
+    .contact .container { position: relative; z-index: 1; }
+
+    .contact__heading {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+    }
+
+    .contact__sub {
+      font-size: 15px;
+      color: var(--text-tertiary);
+      margin-bottom: 32px;
+    }
+
+    .contact__email {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      color: var(--accent);
+      text-decoration: none;
+      padding: 12px 24px;
+      border: 1px solid rgba(var(--accent-rgb), 0.3);
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .contact__email:hover {
+      background: rgba(var(--accent-rgb), 0.1);
+      box-shadow: 0 0 30px rgba(var(--accent-rgb), calc(0.2 * var(--glow-opacity, 1)));
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 40px 24px;
+    }
+
+    .footer__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer__copy {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .footer__links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .footer__link {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .footer__link:hover { color: var(--accent); }
+
+    /* Reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .hero { padding: 140px 20px 80px; }
+      section { padding: 60px 20px; }
+
+      .projects__grid {
+        grid-template-columns: 1fr;
+      }
+
+      .project-card--wide {
+        grid-column: span 1;
+      }
+
+      .nav__link.hide-mobile { display: none; }
+
+      .client-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+
+      .footer__inner { flex-direction: column; gap: 16px; text-align: center; }
+
+      .hero__links { flex-direction: column; }
+      .hero__link { justify-content: center; }
+    }
+
+    @media (max-width: 480px) {
+      .hero__name { font-size: 32px; }
+      .container { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="/" class="nav__logo"><span>$</span> foxpress.dev</a>
+      <div class="nav__right">
+        <a href="#projects" class="nav__link">projects</a>
+        <a href="#work" class="nav__link hide-mobile">work</a>
+        <a href="#contact" class="nav__link">contact</a>
+        <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero__glow" aria-hidden="true"></div>
+    <div class="container">
+      <div class="hero__prompt reveal">
+        <span>$ whoami</span><span class="cursor"></span>
+      </div>
+      <h1 class="hero__name reveal">Philip Fox<br><span class="accent">Jones</span></h1>
+      <p class="hero__tagline reveal">Full-stack developer and product builder. I design, build, and ship software from idea to production.</p>
+      <div class="hero__links reveal">
+        <a href="https://github.com/foxpress-design" class="hero__link">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+          GitHub
+        </a>
+        <a href="mailto:philip@foxpress.design" class="hero__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          philip@foxpress.design
+        </a>
+        <a href="https://portfolio.foxpress.io" class="hero__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+          portfolio
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider" aria-hidden="true"></div>
+
+  <section id="projects">
+    <div class="container">
+      <p class="section-label reveal">// projects</p>
+      <h2 class="section-heading reveal">Things I've built</h2>
+      <div class="projects__grid" data-stagger>
+        <a href="https://teebot.dev" class="project-card project-card--wide reveal" target="_blank" rel="noopener">
+          <div class="project-card__header">
+            <span class="project-card__name">teebot.dev</span>
+            <span class="project-card__tag">live</span>
+          </div>
+          <p class="project-card__desc">Custom dev tees, shipped to your door. A full e-commerce platform with real-time shirt preview, Printful fulfillment, and Stripe checkout.</p>
+          <span class="project-card__tech">Next.js / Stripe / Printful API / Redis / Resend</span>
+        </a>
+        <a href="https://convergence.game" class="project-card reveal" target="_blank" rel="noopener">
+          <div class="project-card__header">
+            <span class="project-card__name">Convergence</span>
+            <span class="project-card__tag">live</span>
+          </div>
+          <p class="project-card__desc">Real-time 1v1 word game. Multiplayer, play-by-email, and AI bot modes with live matchmaking.</p>
+          <span class="project-card__tech">Next.js / Socket.io / PostgreSQL / Claude AI</span>
+        </a>
+        <div class="project-card reveal">
+          <div class="project-card__header">
+            <span class="project-card__name">Subfolder</span>
+            <span class="project-card__tag">macOS</span>
+          </div>
+          <p class="project-card__desc">AI-powered file organization for macOS. Drag, drop, and let the machine sort it out.</p>
+          <span class="project-card__tech">SwiftUI / CoreML</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider" aria-hidden="true"></div>
+
+  <section id="work">
+    <div class="container">
+      <p class="section-label reveal">// client work</p>
+      <h2 class="section-heading reveal">Selected projects</h2>
+      <div class="clients__list" data-stagger>
+        <a href="https://glhiholdings.ca" class="client-row reveal" target="_blank" rel="noopener">
+          <span class="client-row__name">Cabinet Craft & Design</span>
+          <span class="client-row__type">local business</span>
+        </a>
+        <a href="https://mayabastian.com" class="client-row reveal" target="_blank" rel="noopener">
+          <span class="client-row__name">Maya Bastian</span>
+          <span class="client-row__type">filmmaker portfolio</span>
+        </a>
+        <a href="https://anpl.org" class="client-row reveal" target="_blank" rel="noopener">
+          <span class="client-row__name">Asphodel-Norwood Public Library</span>
+          <span class="client-row__type">public library</span>
+        </a>
+        <a href="https://hastingsfoodbank.org" class="client-row reveal" target="_blank" rel="noopener">
+          <span class="client-row__name">Hastings Roseneath Food Bank</span>
+          <span class="client-row__type">non-profit</span>
+        </a>
+        <a href="https://listenablemusic.ca" class="client-row reveal" target="_blank" rel="noopener">
+          <span class="client-row__name">Listenable Music</span>
+          <span class="client-row__type">music tribute</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider" aria-hidden="true"></div>
+
+  <section>
+    <div class="container">
+      <p class="section-label reveal">// stack</p>
+      <h2 class="section-heading reveal">Tools I reach for</h2>
+      <div class="skills__grid" data-stagger>
+        <span class="skill-tag reveal">TypeScript</span>
+        <span class="skill-tag reveal">React</span>
+        <span class="skill-tag reveal">Next.js</span>
+        <span class="skill-tag reveal">Node.js</span>
+        <span class="skill-tag reveal">Swift</span>
+        <span class="skill-tag reveal">SwiftUI</span>
+        <span class="skill-tag reveal">PostgreSQL</span>
+        <span class="skill-tag reveal">Redis</span>
+        <span class="skill-tag reveal">Stripe</span>
+        <span class="skill-tag reveal">Socket.io</span>
+        <span class="skill-tag reveal">Tailwind CSS</span>
+        <span class="skill-tag reveal">Drizzle ORM</span>
+        <span class="skill-tag reveal">Vercel</span>
+        <span class="skill-tag reveal">Claude AI</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <div class="contact__glow" aria-hidden="true"></div>
+    <div class="container">
+      <h2 class="contact__heading reveal">Let's build something.</h2>
+      <p class="contact__sub reveal">Available for freelance, collaboration, and interesting problems.</p>
+      <a href="mailto:philip@foxpress.design" class="contact__email reveal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        philip@foxpress.design
+      </a>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span class="footer__copy">&copy; 2026 foxpress.dev</span>
+      <div class="footer__links">
+        <a href="https://software.foxpress.io" class="footer__link">software</a>
+        <a href="https://games.foxpress.io" class="footer__link">games</a>
+        <a href="https://portfolio.foxpress.io" class="footer__link">portfolio</a>
+        <a href="https://github.com/foxpress-design" class="footer__link">github</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Theme toggle
+    function toggleTheme() {
+      const root = document.documentElement;
+      const current = root.getAttribute('data-theme');
+      const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      let next;
+      if (!current) { next = systemDark ? 'light' : 'dark'; }
+      else { next = current === 'dark' ? 'light' : 'dark'; }
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    }
+    (function() {
+      const saved = localStorage.getItem('theme');
+      if (saved) { document.documentElement.setAttribute('data-theme', saved); }
+    })();
+
+    // Scroll reveal
+    document.addEventListener('DOMContentLoaded', () => {
+      // Stagger groups
+      document.querySelectorAll('[data-stagger]').forEach(group => {
+        const children = group.querySelectorAll('.reveal');
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const idx = Array.from(children).indexOf(entry.target);
+              entry.target.style.transitionDelay = idx * 60 + 'ms';
+              entry.target.classList.add('visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+        children.forEach(child => observer.observe(child));
+      });
+
+      // Individual reveals (not inside stagger groups)
+      const reveals = document.querySelectorAll('.reveal:not([data-stagger] .reveal)');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15 });
+      reveals.forEach((el, i) => {
+        el.style.transitionDelay = (i % 4) * 80 + 'ms';
+        observer.observe(el);
+      });
+    });
+  </script>
+</body>
+</html>
