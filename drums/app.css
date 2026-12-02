@@ -1,0 +1,992 @@
+/* Shared look for index.html and advanced.html */
+:root { color-scheme: dark; --bg: #0d0b14; --panel: #191624; --line: #2c2740; --text: #ece9f5; --dim: #8f89a6; --ok: #7be0a4; --bad: #ff8a8a; --accent: #b98cff;
+  --btn: #241f35; --off: #2c2740; --thumb: #fff; --light-off: #1b1826; --device: #8aa4b8; --font: system-ui, sans-serif;
+  --well: #15121f; --fair: oklch(0.84 0.13 85); --edge: #050409; --top: max(20px, env(safe-area-inset-top)); --tabs-h: calc(51px + max(24px, env(safe-area-inset-bottom))); }   /* a skin (end of this file) redefines these; --device is the neutral tint of a TV or fan */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 var(--font); padding: var(--top) 16px max(16px, env(safe-area-inset-bottom)); }
+body:has(> #tabs) { padding-bottom: calc(var(--tabs-h) + 16px); }   /* the fixed tab bar (index.html) must not cover the last row */
+main { max-width: 520px; margin: 0 auto; display: grid; gap: 16px; }
+[hidden] { display: none !important; }
+header { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+h1 { font-size: 24px; margin: 0; } h2 { font-size: 13px; font-weight: 600; color: var(--dim); margin: 0 0 10px; text-transform: uppercase; letter-spacing: .06em; }
+a { color: var(--text); }
+.hint { font-size: 13px; color: var(--dim); margin: 0; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 12px; }
+section > h2 { margin-bottom: 0; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.stack { display: grid; gap: 14px; flex: 1; min-width: 180px; }
+
+/* A quick second tap is not a zoom: taps and drags only (iOS reads double-tap as zoom otherwise). */
+html, body, button, a, label, input, select { touch-action: manipulation; }
+/* Nothing on a page can be selected (no selection handles, magnifier or copy menu), except what is typed into. */
+html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input[type="text"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+button, .btn { min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--btn); color: var(--text); font: inherit; cursor: pointer; text-decoration: none; display: inline-grid; place-items: center;
+  box-shadow: inset 0 1px 0 #ffffff14, 0 2px 0 var(--edge); transition: transform .06s, box-shadow .06s, filter .06s; }
+button.sel { background: var(--text); color: var(--bg); border-color: var(--text); }
+/* Pressed: a button sinks while it is held. Plain buttons, the tab bar and the pad's rim keys stay flat. */
+button:active, .btn:active { transform: translateY(2px); box-shadow: inset 0 3px 8px #000c; filter: brightness(.78); }
+button:disabled { opacity: .5; }
+button.plain, .btn.plain, select.plain { background: none; border-color: transparent; padding: 0 4px; color: var(--dim); }
+button.plain, .btn.plain, #tabs button, button.rim { box-shadow: none; }
+button.plain:active, .btn.plain:active, #tabs button:active, button.rim:active { transform: none; box-shadow: none; filter: none; }
+select.plain { width: auto; }
+
+label, .ctl { display: grid; gap: 4px; font-size: 12px; color: var(--dim); flex: 1; min-width: 140px; }
+.ctl > span, label > span { display: flex; justify-content: space-between; gap: 8px; }
+output { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+input[type=text], select { width: 100%; min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--accent); }
+
+/* Sliders: filled track by default; .hue .temp .bri get a meaningful gradient instead */
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; border-radius: 15px; border: 1px solid var(--line);
+  background: var(--track, linear-gradient(90deg, var(--accent) var(--fill, 50%), var(--bg) var(--fill, 50%))); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: var(--thumb); border: 3px solid var(--bg); box-shadow: 0 2px 6px #0008; }
+input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--thumb); border: 3px solid var(--bg); }
+input[type=range]:disabled { opacity: .35; }
+input.temp { --track: linear-gradient(90deg, #ffb46b, #fff, #cfe2ff); }
+input.bri { --track: linear-gradient(90deg, #26222f, #fff); }
+input.sat { --track: linear-gradient(90deg, #fff, var(--sat-end, #f0f)); }
+
+/* Rotary knob: drag around it. The real control is the range input inside, kept for keyboard and screen readers. */
+.ctl.k { flex: 0 0 auto; min-width: 0; justify-items: center; text-align: center; }
+.knob { position: relative; width: 92px; height: 92px; border-radius: 50%; touch-action: none; cursor: grab; overflow: hidden;   /* the turned pointer's box must not widen the page */
+  background: conic-gradient(var(--accent) var(--a, 0deg), var(--off) var(--a, 0deg)); box-shadow: 0 4px 14px #0009, inset 0 0 0 1px #fff2; }
+.knob.hue { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+.knob.big { width: 150px; height: 150px; }
+.knob::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a3352, var(--well) 70%); box-shadow: inset 0 1px 0 #fff3; }
+.knob i { position: absolute; inset: 0; transform: rotate(var(--a, 0deg)); pointer-events: none; }
+.knob i::after { content: ""; position: absolute; left: 50%; top: 15%; width: 6px; height: 18%; margin-left: -3px; border-radius: 3px; background: var(--thumb); }
+.knob input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.knob:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* Home: the house card, then each floor's heading line and its tiles, two to a row. */
+#home { gap: 10px; grid-template-columns: minmax(0, 1fr); }   /* a header too wide for a narrow phone must not widen the page */
+#home header { min-height: 40px; gap: 4px; }
+#add { gap: 12px; grid-template-columns: minmax(0, 1fr); }   /* the Add a light view (app only) */
+/* Settings lists (the Settings view, and a light's own settings): one line for each item, its value or its way in at the end. */
+#settings { gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.list { gap: 0; grid-template-columns: minmax(0, 1fr); }   /* a long name must not widen the page */
+.list > h2 { margin-bottom: 6px; }
+/* Settings is a menu of sub pages: the menu when <main#settings> has no data-sub, else only that group's sections. */
+/* The title (and back link) of a top-level page stays at the top while it scrolls. FIXED, not sticky: on iPhone a sticky header is pulled down with the page's rubber band at the top and
+   slides away at the bottom (Philip, 2026-11-30, 0.45.0). It is out of flow, so `::before` keeps its room; it covers the status bar strip; background-color only, so Synth's stripe
+   (a background-image on every header) still shows. 552px = the 520px column plus the body's 16px sides. Settings and Play share it: to give another top-level page the same header,
+   add its `#id > header` to the first selector list and `#id::before` to the second. */
+#settings > header, #play > header { position: fixed; top: 0; left: 0; right: 0; z-index: 4; max-width: 552px; margin: 0 auto; padding: var(--top) 16px 0; height: calc(44px + var(--top)); background-color: var(--bg); }
+#settings::before, #play::before { content: ""; height: 44px; }
+#settings:not([data-sub]) [data-group], #settings[data-sub] #settings-menu { display: none; }
+#settings[data-sub="phone"] [data-group]:not([data-group="phone"]), #settings[data-sub="home"] [data-group]:not([data-group="home"]),
+#settings[data-sub="homes"] [data-group]:not([data-group="homes"]), #settings[data-sub="tv"] [data-group]:not([data-group="tv"]), #settings[data-sub="widgets"] [data-group]:not([data-group="widgets"]), #settings[data-sub="spotify"] [data-group]:not([data-group="spotify"]) { display: none; }
+#settings-menu .item { min-height: 56px; padding: 6px 0; }
+#settings-menu .item > span.nm { white-space: normal; }
+#air-box .item > span.nm, #wd-tiles .item > span.nm, #wd-cals .item > span.nm, #wd-lists .item > span.nm { white-space: normal; }
+.wd-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: baseline; }
+#air-box .nm small, #wd-tiles .nm small, #wd-cals .nm small, #wd-lists .nm small { display: block; font-size: 12px; color: var(--dim); }
+#settings-menu small, #homes-list small { display: block; color: var(--dim); font-size: 13px; font-weight: 400; }
+.list > .hint { padding-top: 6px; }
+.item { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 44px; font-size: 16px; color: var(--text); text-decoration: none; border-top: 1px solid var(--line); }
+.list > .item:first-of-type, .list > div > .item:first-child { border-top: 0; }
+.item > span:not(.switch) { display: block; flex: 0 1 auto; min-width: 0; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item > select { flex: 0 1 auto; min-width: 0; }
+#spotify-box > .row { padding: 8px 0; }
+#spotify-box .item > input[type=text] { max-width: none; }   /* the filter takes the whole row */
+#sp-list { max-height: 40vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+#sp-picker .pl { cursor: pointer; padding: 4px 10px; }
+#sp-picker .pl .nm { color: var(--text); }
+#sp-picker .pl b { display: block; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sp-picker .pl small { display: block; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sp-picker .pl[aria-pressed="true"] { background: var(--text); border-radius: 8px; }
+#sp-picker .pl[aria-pressed="true"] .nm, #sp-picker .pl[aria-pressed="true"] small { color: var(--bg); }
+#sp-picker .pl[aria-pressed="true"] { color: var(--bg); }   /* a saved row is the .pl itself */
+#sp-saved .item.sv { padding-right: 0; }
+#sp-saved .item.sv > .pl { flex: 1 1 0; min-width: 0; }
+#sp-saved .hint, #sp-list .hint { padding-top: 8px; }
+#sp-picker > .hint { padding-top: 10px; }
+.item > input[type=text] { flex: 1 1 0; min-width: 0; max-width: 62%; }
+.item .switch { --h: 24px; }
+.item > span.nm { flex: 1 1 auto; color: var(--text); }   /* a row's own name, where the rest of the row is dim */
+.item > a.link { flex: 1 1 auto; min-width: 0; align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); text-decoration: none; }
+.item > a.link > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item > a.link > span:last-child { flex: 0 0 auto; color: var(--dim); white-space: nowrap; }
+.item > button.plain { flex: 0 0 auto; min-height: 40px; font-size: 14px; }
+.item > button.plain[data-row], .item > button.plain[data-app-row], .item > button.plain[data-in-row] { font-variant-numeric: tabular-nums; }   /* "Row 1" and "Row 2" are as wide as each other, so the name beside them does not change width when it is flipped */
+#add .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#add .row > span.hint { flex: none; }
+/* Scan this network: three groups of results on the Add view (app only). */
+#add h3 { margin: 10px 0 2px; font-size: 13px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+#add .dres { border-top: 1px solid var(--line); padding: 4px 0; }
+#add .dres small { display: block; overflow-wrap: anywhere; }
+#add .dres.off { opacity: .55; }
+#add .dres > .hint { padding-bottom: 4px; }
+.hint a { color: var(--text); text-decoration: underline; }
+/* Homes (app only): the Settings page, the switcher under the Home header and the empty home. */
+#homes-list > .home:first-child > .item:first-child { border-top: 0; }
+#homes-list .item > span.nm { white-space: normal; }
+#homes-list .item.sub { min-height: 36px; padding-left: 14px; font-size: 14px; border-top: 0; }
+#homes-list .cur { flex: none; color: var(--ok); font-size: 14px; }
+#homes-list .home + .home { border-top: 1px solid var(--line); }
+#homes-list .home > .item:first-child { border-top: 0; }
+#home-bar { display: flex; margin-left: auto; min-width: 0; }   /* in the title's row, hugging the right; it gives way (ellipsis) before the title does */
+#home-bar select { max-width: 100%; min-height: 40px; font-size: 15px; }
+.empty-home { display: grid; justify-items: start; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.empty-home b { font-size: 18px; overflow-wrap: anywhere; }
+#rooms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+/* Under a floor: its rooms in two columns, bottoms aligned. A room of two or more tiles has a heading and spans both columns; a room of one tile
+   has no heading and takes one column (the tile's own name is the room's). */
+.rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; align-items: end; }
+.room-group { grid-column: span 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; }
+.room-group.wide { grid-column: span 2; }
+.room-group h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-group h3 a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; color: inherit; text-decoration: none; }
+.room-group h3 a:active { opacity: .7; }
+.room-group h3 a .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.room-group h3 a .go { flex: none; font-size: 18px; line-height: 1; opacity: .7; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.room-group:not(.wide) .tiles { grid-template-columns: minmax(0, 1fr); }
+/* The shortcuts (Settings picks which and in what order): four to a row (logos six), a row that is not full stretches. */
+.shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
+.shortcut-rows { display: grid; gap: 8px; }   /* Home: the first line and the second line of shortcuts, each a .shortcuts */
+.shortcuts button { flex: 1 1 calc(25% - 6px); min-width: 0; display: block; height: var(--chip, 44px); padding: 0 4px; font-size: 14px; line-height: calc(var(--chip, 44px) - 2px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* An app with a mark is a logo button: icon only (its name is in aria-label), six to a line, never under 40 px wide (a screen too narrow for six wraps to five). A line that mixes them wraps naturally. */
+.shortcuts button.logo { flex: 1 1 calc(16.6667% - 7px); min-width: 40px; display: grid; place-items: center; padding: 0; line-height: normal; }
+.shortcuts button.logo svg { height: var(--lh, 22px); width: auto; max-width: calc(100% - 8px); display: block; pointer-events: none; }   /* sized by height: a wide mark (Disney+) keeps its shape; --lh is a mark's own height */
+.item .mark { display: inline-flex; justify-content: center; vertical-align: middle; width: 28px; height: 20px; margin-right: 8px; color: var(--dim); }   /* 28 wide so Disney+ is not squeezed; the others sit in the middle */
+.item .mark svg { height: 20px; width: auto; max-width: 28px; display: block; }
+/* Settings, TV inputs: the icon button (40 px) before the name, and under its row the picker, six icons to a line like the logos (a screen too narrow for six wraps to five). */
+#tvinputs-list .item { gap: 4px 8px; flex-wrap: wrap; padding: 2px 0; }   /* a name keeps 90 px: on a narrow screen in Big type Up and the switch go to a line of their own */
+#tvinputs-list .item > .switch { margin-left: auto; }
+#tvinputs-list .item > button.ico { flex: 0 0 40px; width: 40px; min-width: 40px; padding: 0; display: grid; place-items: center; }
+#tvinputs-list .item > input[type=text] { max-width: none; flex: 1 1 90px; min-width: 90px; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 12px; }
+.picker button { flex: 1 1 calc(16.6667% - 7px); min-width: 40px; height: 44px; padding: 0 4px; display: grid; place-items: center; font-size: 14px; line-height: normal; }
+.item > button.ico svg, .picker button svg { width: 22px; height: 22px; display: block; pointer-events: none; }
+@keyframes logo-busy { 50% { opacity: .4; } }
+button.logo[aria-busy="true"] { animation: logo-busy 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { button.logo[aria-busy="true"] { animation: none; opacity: .55; } }
+/* Heading lines (house, floor): a name that opens its view, and a switch. The tap areas are 40 px tall on a 30 px line. */
+.scope { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 30px; }   /* above a dimmed tile below it, which would cover the tap area */
+.scope .open { all: unset; position: relative; flex: 1; align-self: stretch; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.scope .open::after { content: ""; position: absolute; inset: -5px 0; }
+.scope .open:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+.scope b { flex: 0 1 auto; min-width: 0; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scope small { flex: 0 1 auto; min-width: 0; font-size: 12px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The house card: an orb lit by the lights that are on, how many are on, and what is wrong in words. */
+.scope.house { gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.orb { flex: 0 0 76px; height: 76px; border-radius: 50%; border: 1px solid #fff2; background-color: var(--well); transition: box-shadow .3s; }
+.scope.house .who { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.scope.house .open { align-self: auto; min-height: 30px; }
+.scope.house b { font-size: 22px; font-weight: 800; }
+.scope.house p { margin: 0; font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scope.house p.bad { color: var(--bad); }
+.scope.house p.ok { color: var(--ok); }   /* the TV or the fan is on while the House (the lights) may be off */
+.scope.house p:empty { display: none; }
+.scope.house .acts { flex: 0 0 auto; display: grid; gap: 8px; justify-items: end; }
+.scope.house .tool { min-height: 40px; padding: 0 12px; font-size: 14px; }
+/* The now-playing card (index.html, app only): the app in front on the TV, its volume (the 3 px line along the bottom is as wide as the volume) and a Play/Pause toggle. Inline on Home, or in
+   #now-dock, a fixed strip above the tab bar (html.has-dock then pads the page by --dock-h so nothing sits behind it). */
+.np { position: relative; display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 8px 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.np::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--vol, 0%); background: var(--device); transition: width .15s; }
+.np .np-text { all: unset; flex: 1 1 0; min-width: 0; align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; cursor: pointer; }
+.np .np-text:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+.np-kick { font-size: 11px; font-weight: 600; line-height: 1.3; color: var(--dim); }
+.np-title { font-size: 15px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-sub { font-size: 12px; line-height: 1.3; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np .np-toggle { flex: 0 0 64px; width: 64px; height: 44px; padding: 0; }
+.np .np-toggle svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#now-dock { position: fixed; left: 12px; right: 12px; bottom: calc(var(--tabs-h) + 8px); z-index: 4; max-width: 496px; margin: 0 auto; }
+html.has-dock body:has(> #tabs) { padding-bottom: calc(var(--tabs-h) + 16px + var(--dock-h, 68px)); }
+[data-skin="padd"] .np :is(.np-toggle, .np-next) { place-items: center; padding: 0; }
+/* With Spotify's own answer (.sp): the album picture, the track, a real Play/Pause and Next; the bottom line is the track's progress. The card keeps its height. */
+.np .np-art { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 6px; background: center / cover no-repeat; }
+.np .np-art[hidden] { display: none; }
+.np .np-next { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; }
+.np .np-next[hidden] { display: none; }
+.np .np-skip { flex: 0 0 auto; height: 44px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+.np .np-skip[hidden] { display: none; }
+html[data-big] .np .np-skip { padding: 0 8px; font-size: 13px; }
+html[data-big] .np:has(.np-skip:not([hidden])) .np-toggle { flex-basis: 40px; width: 40px; }   /* Big type leaves the text about 100 px: the buttons give way so the app name stays readable */
+html[data-big] .np:has(.np-skip:not([hidden])) .np-skip { padding: 0 6px; font-size: 12px; }
+html[data-big] .np:has(.np-skip:not([hidden])) .np-kick { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-skin="padd"] .np .np-skip { place-items: center; }
+.np .np-next svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.np.sp::after { background: var(--accent); transition: none; }
+.np .np-heart { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; }
+.np .np-heart[hidden] { display: none; }
+.np .np-heart svg, #sp-sheet .np-heart svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.np .np-heart[aria-pressed="true"] svg, #sp-sheet .np-heart[aria-pressed="true"] svg { fill: currentColor; }
+.np .np-heart[aria-pressed="true"], #sp-sheet .np-heart[aria-pressed="true"] { color: var(--accent); }
+[data-skin="padd"] .np .np-heart { place-items: center; padding: 0; }
+html[data-big] .np.sp .np-heart { flex-basis: 36px; width: 36px; }
+.np.sp .np-toggle { flex-basis: 52px; width: 52px; }
+html[data-big] .np.sp .np-art { display: none; }   /* Big type leaves the text about 100 px: the picture gives way */
+html[data-big] .np.sp .np-toggle { flex-basis: 44px; width: 44px; } html[data-big] .np.sp .np-next { flex-basis: 40px; width: 40px; }
+@media (max-width: 340px) { .np.sp .np-art { display: none; } }
+
+[data-skin="rack"] .np .np-title { color: #1b1b19; } [data-skin="rack"] .np :is(.np-kick, .np-sub) { color: #4a4a45; }   /* Rack's card is a light module */
+/* A tile is the light's dimmer: it fills from the left, in the light's own colour, as far as its brightness. Held (pointer down, through a drag) it sinks. */
+.card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; min-width: 0; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: inset 0 1px 0 #ffffff12, 0 2px 0 var(--edge); transition: transform .06s, box-shadow .06s; }
+.card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); background: var(--tint, none); opacity: .28; transition: width .15s, opacity .06s; }
+.card.on::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--fill, 0%); background: var(--tint, none); transition: width .15s; }   /* the level, as a bright line under the fill */
+.card.held { transform: translateY(2px); box-shadow: inset 0 3px 10px #000d; }
+.card.held::before { opacity: .42; }
+.card.gone { border-style: dashed; border-color: var(--dim); }
+.card.off-air { opacity: .55; }
+.card:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.dim { position: relative; z-index: 1; min-width: 0; min-height: 62px; padding: 7px 0 7px 12px; display: grid; align-content: center; line-height: 1.25; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.dim b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dim small { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card.on .room, .card.on small { color: var(--text); opacity: .82; }   /* dim text is too faint on a lit fill */
+.card.gone small { color: var(--bad); opacity: 1; }
+.card > input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }   /* the real switch and slider, for keyboards and screen readers */
+.card .more { all: unset; position: relative; z-index: 1; box-sizing: border-box; width: 36px; padding: 9px 0 3px; display: grid; align-content: end; justify-items: center; font-size: 22px; line-height: 1; color: var(--dim); cursor: pointer; }
+.card.on .more { color: var(--text); }
+/* The tile's light, at the top of the arrow's column (36 px wide, so right: 14px centres it). One light is both the on indicator and the mark of what became of the last change
+   (the words are on the light's own screen): lit in the light's colour while it is on, a ring while the change is on its way, solid green once confirmed, a red square if not. */
+.card .fate { position: absolute; z-index: 2; top: 9px; right: 14px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--off); box-shadow: inset 0 0 0 1px var(--bg); pointer-events: none; transition: box-shadow .2s; }
+.card.on .fate { background: var(--tint, var(--text)); box-shadow: 0 0 6px 1px var(--led, var(--text)); }
+.card .fate[data-fate="sent"] { background: none; box-shadow: none; border: 2px solid var(--text); }
+.card .fate[data-fate="ok"] { background: var(--ok); box-shadow: 0 0 6px 1px var(--ok); }
+.card .fate[data-fate="bad"] { background: var(--bad); box-shadow: none; border-radius: 1px; }   /* a square, so it is not told from "ok" by colour alone */
+/* The switch scales with --h (its height). Its tap area is always 40 px tall, whatever the look. */
+.switch { --h: 32px; position: relative; flex: 0 0 auto; min-width: 0; width: calc(var(--h) * 1.625); height: var(--h); display: block; }
+.scope .switch { --h: 24px; }
+.switch input { position: absolute; left: -4px; top: calc((var(--h) - 40px) / 2); width: calc(100% + 8px); height: 40px; opacity: 0; margin: 0; cursor: pointer; }
+.switch i { position: absolute; inset: 0; border-radius: var(--h); background: var(--off); transition: background .2s; pointer-events: none; }
+.switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: calc(var(--h) - 6px); height: calc(var(--h) - 6px); border-radius: 50%; background: var(--thumb); transition: transform .2s; }
+.switch input:checked + i { background: var(--accent); }
+.switch input:checked + i::after { transform: translateX(calc(var(--h) * .625)); }
+.switch input:focus-visible + i { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* The tab bar: fixed at the bottom, three icons. The active tab is lit and has an accent line at its top. */
+#tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 0 12px max(24px, env(safe-area-inset-bottom)) 8px; border-top: 1px solid var(--line); background: var(--bg); }
+#tabs button { position: relative; height: 50px; min-height: 50px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--dim); }
+#tabs button[aria-current="page"] { color: var(--text); }
+#tabs button[aria-current="page"]::before { content: ""; position: absolute; top: -1px; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+#tabs svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* A fixture's globe: its bulbs as soft glows, tapped to pick them. It sits in the hole of the colour ring. */
+#globe { position: relative; width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--well); overflow: hidden; cursor: pointer; }
+/* Each bulb's glow is a solid colour faded out by a radial mask. No blur filter or blend mode: on iOS those
+   showed the elements' square edges. */
+.blob { position: absolute; width: 95%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 10%, transparent 100%); mask-image: radial-gradient(circle closest-side, #000 10%, transparent 100%);
+  transition: background-color var(--tick, .4s) linear, opacity var(--tick, .4s) linear; }
+.ring { position: absolute; width: 40px; height: 40px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px transparent; pointer-events: none; display: grid; place-items: center; font-size: 13px; font-weight: 600; text-shadow: 0 1px 3px #000; transition: box-shadow .15s, background .15s; }
+.ring.sel { box-shadow: 0 0 0 2px #fff; background: #0005; }
+
+/* Detail view: compact enough that a three-bulb fixture and its patterns fit one phone screen without scrolling.
+   Everything here is under #detail, because advanced.html shares this file and has its own #targets. */
+#detail { gap: 10px; grid-template-columns: minmax(0, 1fr); }   /* a long bulb name must not widen the page */
+#detail header, #detail header .btn { min-height: 40px; }
+#detail h1 { line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* a long name shrinks and truncates; the switch stays in view */
+#detail .title { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#detail .title > div { min-width: 0; }
+#detail .sub { display: flex; gap: 8px; align-items: baseline; }
+#detail .sub p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#detail .fate { flex: 0 0 auto; }
+#detail .fate[data-fate="ok"] { color: var(--ok); } #detail .fate[data-fate="bad"] { color: var(--bad); } #detail .fate[data-fate="sent"] { color: var(--text); }
+#detail #power { left: -4px; top: -6px; width: 60px; height: 44px; }   /* the switch looks 52 x 32; its tap area is 60 x 44 */
+/* The hero: the colour ring, with the item itself in its hole (a fixture's globe, or an orb with the level). It glows in the item's colour. */
+#detail #fixture .ctl.k { min-width: 0; grid-template-columns: 1fr auto auto 1fr; gap: 4px 6px; }   /* name and value share one line under the ring */
+#detail #fixture .knob { grid-column: 1 / -1; width: min(250px, 62vw); height: auto; aspect-ratio: 1; box-shadow: 0 0 60px -14px var(--glow, transparent), inset 0 0 0 1px #fff2; transition: box-shadow .4s; }
+.knob.halo::before { content: none; }
+.knob.halo i::after { top: 1%; width: 8%; height: 8%; margin-left: -4%; border-radius: 50%; border: 3px solid var(--bg); box-sizing: border-box; }
+.knob .hole { position: absolute; inset: 10%; border-radius: 50%; overflow: hidden; border: 4px solid var(--bg); background: var(--well); }
+#orb { width: 100%; height: 100%; display: grid; place-items: center; transition: background-image .3s; }
+#orb b { font-size: 40px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px #000a; }
+#detail #fixture .ctl.k > span { grid-column: 2; }
+#detail #fixture .ctl.k > output { grid-column: 3; }
+#detail section { padding: 10px; gap: 10px; }
+#detail #controls { display: grid; gap: 8px; }
+.btns { display: flex; gap: 8px; }
+.btns button { flex: 1 1 0; min-width: 0; padding: 0 6px; }
+/* Remotes (index.html): the pills, the device's name with its status and power, then the TV's one screen or the fan's sections. */
+/* Remotes always fits one screen, whatever the phone or the type size. fitRemotes (index.html) sets --avail (the room above the tab bar, in this
+   element's own units), picks the first data-tight tier (0 to 3) whose sizes (the vars below) leave the pad enough room, and, if the content still
+   overflows at tier 3, a --s under 1 that zooms the whole screen down (the layout then has 1/s times the room). Nothing here scrolls. */
+#remotes { --gap: 10px; --pill: 36px; --title: 44px; --chip: 44px; --key: 56px; --media: 48px; --pt: 48px; --sp: 10px; --speed: 64px; --read: 40px; --s: 1;
+  display: flex; flex-direction: column; gap: var(--gap); overflow: hidden; zoom: var(--s); height: calc(var(--avail, calc(100dvh - var(--top) - var(--tabs-h) - 16px)) / var(--s)); }
+#remotes[data-tight="1"] { --gap: 8px; --pill: 36px; --title: 40px; --chip: 40px; --key: 48px; --media: 44px; --pt: 44px; --sp: 8px; --speed: 56px; --read: 34px; }
+#remotes[data-tight="2"] { --gap: 6px; --pill: 32px; --title: 36px; --chip: 40px; --key: 44px; --media: 40px; --pt: 40px; --sp: 6px; --speed: 48px; --read: 28px; }
+#remotes[data-tight="3"] { --gap: 6px; --pill: 32px; --title: 32px; --chip: 36px; --key: 40px; --media: 36px; --pt: 36px; --sp: 6px; --speed: 44px; --read: 24px; }
+#remotes > :not(.block) { flex: none; }
+#remotes[data-tight="3"] #apps button { flex-basis: calc(20% - 7px); font-size: 13px; }
+#remotes[data-tight="3"] #apps button.logo { flex-basis: calc(16.6667% - 7px); }   /* the last tier takes five chips to a row, so ten chips are two rows */
+#remotes > header { min-height: var(--pill); gap: 8px; }
+#pills { flex: 1; min-width: 0; display: flex; gap: 6px; }
+#pills button { flex: 1 1 0; min-width: 0; height: var(--pill); min-height: var(--pill); padding: 0 8px; border-radius: 10px; font-size: 14px; }
+#remotes .title { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: var(--title); }
+#remotes .title > div { min-width: 0; }
+#remotes h1 { line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#remotes .sub { display: flex; gap: 8px; align-items: baseline; }
+#remotes .sub p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#remotes .sub p.fate { flex: 0 0 auto; color: var(--text); }
+#remotes .sub p.bad { color: var(--bad); white-space: normal; }   /* the Roku's "change this on the TV" sentence */
+#remotes .sub p.fate[data-fate="ok"] { color: var(--ok); } #remotes .sub p.fate[data-fate="bad"] { color: var(--bad); }
+#remotes #r-power { left: -4px; top: -6px; width: 60px; height: 44px; }   /* the switch looks 52 x 32; its tap area is 60 x 44 */
+#remotes:is([data-tight="2"], [data-tight="3"]) .title > div { display: flex; align-items: baseline; gap: 8px; }   /* the name and its status share a line */
+#remotes:is([data-tight="2"], [data-tight="3"]) .sub { flex: 1 1 0; min-width: 0; }
+.block { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
+.block > * { flex: none; }
+#tv-block > #apps + * { margin-top: auto; }   /* the TV fits one screen: the controls sit at the bottom, the free space is above them */
+/* Draw on the TV (index.html): a one-line card at the top of the TV remote, and the full-screen pad at #egg. The pad's colours are the pad's own (they are what the finger picks), whatever the skin. */
+html.egg-open #tabs, html.egg-open #now-dock { display: none; }
+html.egg-open { overflow: hidden; }
+main#egg { position: fixed; inset: 0; z-index: 8; max-width: none; margin: 0; padding: var(--top) 12px max(12px, env(safe-area-inset-bottom)); background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+#egg > header { gap: 8px; }
+#egg-state { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--dim); }
+#egg-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); }
+#egg-dot[data-on="1"] { background: var(--ok); box-shadow: 0 0 6px 1px var(--ok); }
+#egg .bar { display: flex; gap: 8px; }
+#egg .bar select { flex: 1 1 0; min-width: 0; }
+#egg .bar button { flex: none; }
+#egg-pad { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; touch-action: none; border-radius: 16px; border: 1px solid var(--line);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, .9)), linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+#egg-pad p { position: absolute; inset: 0; margin: 0; padding: 0 24px; display: grid; place-items: center; text-align: center; color: #fff; font-size: 16px; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); pointer-events: none; }
+#egg-pad.down p { opacity: 0; }
+#egg-finger { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 22px 6px var(--c, #fff); opacity: 0; pointer-events: none; }
+#egg-pad.down #egg-finger { opacity: 1; }
+#egg-note { margin: 0; font-size: 13px; }
+.util { display: flex; gap: 8px; }
+.util button { flex: 1 1 0; min-width: 0; min-height: var(--pt); }
+.util button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 4px; font-size: 14px; white-space: nowrap; }   /* Keyboard (icon and word) and Point (icon) share the row */
+#remotes .util button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#point { touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+/* The pad row: the navigation pad, a square that takes the width left over (it starts 24 px from the screen's edge, clear of the back swipe), and the 60 px volume rail (the bar and Mute). */
+.padrow { display: flex; gap: 8px; align-items: stretch; padding-left: 8px; contain: size; flex: 0 1 var(--padbasis, 220px); min-height: 132px; }   /* as tall as the pad is wide (--padbasis, set by fitRemotes), and the first thing to shrink */
+.padcell { flex: 1; min-width: 0; display: grid; place-items: center; }
+.padcell > * { width: var(--pad, 200px); }   /* a square: fitRemotes sets --pad (the row's height, or its width less the rail, whichever is less) in the page's own pixels. NOT container-query units (cqh, cqw): iPhone WebKit gives those unzoomed, so under Big type's zoom they came out 1.4 times too big and the pad covered the rows below it (seen on the phone, 2026-11-27). */
+.rail { flex: 0 0 60px; display: grid; grid-template-rows: minmax(0, 1fr) var(--key); gap: 8px; }
+.rail button { min-width: 0; min-height: 0; padding: 0; }
+.rail.steps { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(40px, var(--media)); }   /* a Roku: Vol + above Vol -, then Mute (no bar: it has no level) */
+.rail.steps button { min-height: 40px; }
+.padrow:not(:has(.padcell)) { justify-content: center; padding-left: 0; }
+/* The volume bar: a tall bar filled from the bottom (louder is up), the level in figures at the foot. It sinks while held and is dimmed when muted. */
+#v-bar { position: relative; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); overflow: hidden; touch-action: none; cursor: pointer; box-shadow: inset 0 1px 3px #0008; transition: box-shadow .06s; }
+#v-bar i { position: absolute; inset: auto 0 0 0; height: var(--fill, 0%); background: color-mix(in srgb, var(--device) 45%, var(--panel)); border-top: 3px solid var(--text); box-sizing: border-box; }
+#v-bar:not(.held) i { transition: height .15s; }
+#v-bar b { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; }
+#v-bar.held { box-shadow: inset 0 4px 12px #000; }
+#v-bar.held i { background: color-mix(in srgb, var(--device) 64%, var(--panel)); }
+#v-bar.muted { opacity: .4; }
+#remotes button svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#remotes button svg.brand { fill: currentColor; stroke: none; }   /* a brand logo is a solid shape: the line-icon rule above would outline it */
+#remotes button.logo svg { height: var(--lh, 22px); width: auto; max-width: calc(100% - 8px); }
+.keys { display: flex; gap: 8px; }
+.keys button { flex: 1 1 0; min-width: 0; min-height: var(--key); }
+.keys.media button { min-height: var(--media); padding: 0 6px; }
+/* Touch surfaces: they sink while a finger is on them, and show the finger as a dot. */
+.surface { position: relative; display: grid; place-items: center; align-content: center; gap: 2px; text-align: center; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab;
+  background: var(--well); box-shadow: inset 0 1px 0 #ffffff10; transition: box-shadow .06s; }
+.surface.down { box-shadow: inset 0 4px 14px #000; }
+.surface b { font-size: 22px; font-weight: 800; pointer-events: none; }
+.surface span, .surface p { pointer-events: none; }
+.surface .dot { display: none; position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #ece9f533; border: 1px solid #ece9f566; pointer-events: none; }
+.surface.down .dot { display: block; }
+.combo { position: relative; aspect-ratio: 1; border-radius: 50%; background: var(--btn); border: 1px solid var(--line); box-shadow: inset 0 0 0 1px #fff2; }
+.combo .surface { position: absolute; inset: 23%; border-radius: 50%; border: 4px solid var(--bg); }
+.combo .surface span { font-size: 12px; color: var(--dim); }
+button.rim { position: absolute; display: grid; place-items: center; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: 14px; }
+button.rim:active { transform: scale(.92); }
+.rim.up { top: 0; left: 25%; width: 50%; height: 23%; } .rim.down { bottom: 0; left: 25%; width: 50%; height: 23%; }
+.rim.left { left: 0; top: 25%; width: 23%; height: 50%; } .rim.right { right: 0; top: 25%; width: 23%; height: 50%; }
+.touchpad { aspect-ratio: 1; padding: 12px; border-radius: 10px; border: 1px dashed var(--dim); }
+.touchpad.down { border-style: solid; }
+.padrow[data-short] .touchpad p { display: none; }
+.touchpad p { margin: 0; font-size: 13px; color: #c8c5d4; max-width: 16em; }
+.dpad { aspect-ratio: 1; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dpad button { min-width: 0; min-height: 0; padding: 0 6px; }
+.dpad .enter { font-weight: 700; }
+/* The fan's Speed: the value, then - , a bar of ten segments (drag or tap to set 1 to 10) and +. The bar sinks while held and is dimmed in Auto. */
+.airflow button { min-height: var(--media); }
+#fan-block section { grid-template-columns: minmax(0, 1fr); padding: var(--sp); gap: var(--sp); }   /* a row of buttons must not widen the page */
+#remotes:is([data-tight="2"], [data-tight="3"]) #fan-block .hint { display: none; }
+.speedhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.speedhead span { font-size: 12px; color: var(--dim); }
+#f-read { font-size: var(--read); font-weight: 800; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.speedrow { display: flex; gap: 8px; align-items: stretch; }
+.speedrow > button { flex: 0 0 var(--speed); height: var(--speed); min-height: var(--speed); padding: 0; font-size: 24px; }
+#f-bar { position: relative; flex: 1; min-width: 0; height: var(--speed); border-radius: 8px; border: 1px solid var(--line); background: var(--bg); overflow: hidden; touch-action: none; cursor: pointer; box-shadow: inset 0 1px 3px #0008; transition: box-shadow .06s; }
+#f-bar i { position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); background: color-mix(in srgb, var(--device) 45%, var(--panel)); transition: width .15s; }
+#f-bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--bg) calc(10% - 2px) 10%); pointer-events: none; }
+#f-bar.held { box-shadow: inset 0 4px 12px #000; }
+#f-bar.held i { background: color-mix(in srgb, var(--device) 64%, var(--panel)); }
+#f-bar.auto { opacity: .35; }
+#detail #rooms-of { gap: 6px; }
+#detail #rooms-of .btn { min-height: 40px; border-radius: 10px; font-size: 14px; }
+#detail label { gap: 2px; line-height: 1.2; }
+/* Sliders are bars that fill, like the home tiles. Brightness fills in the light's own colour. */
+#detail input[type=range] { height: 40px; border-radius: 8px; }
+#detail input.bri { --track: linear-gradient(90deg, color-mix(in srgb, var(--tint, #fff) 45%, var(--panel)) var(--fill, 50%), var(--bg) var(--fill, 50%)); }
+#detail input[type=range]::-webkit-slider-thumb { width: 10px; height: 40px; border-radius: 5px; }
+#detail input[type=range]::-moz-range-thumb { width: 6px; height: 34px; border-radius: 5px; }
+#detail #targets { flex-wrap: nowrap; gap: 6px; }
+#detail #targets button { display: block; flex: 1 1 0; min-width: 0; height: 36px; min-height: 36px; padding: 0 8px; border-radius: 10px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#detail #patterns-box h2 { display: flex; align-items: baseline; gap: 8px; }
+#detail #pat-now { color: var(--text); text-transform: none; letter-spacing: 0; font-size: 14px; }
+/* Patterns: a strip that scrolls sideways, Stop first. Each button is a swatch of the pattern's colours with its name under it. */
+#detail #patterns { display: flex; gap: 8px; margin: 0 -10px; padding: 3px 10px; overflow-x: auto; scrollbar-width: none; }
+#detail #patterns::-webkit-scrollbar { display: none; }
+#detail #patterns button { flex: 0 0 72px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; display: grid; gap: 4px; justify-items: center; font-size: 12px; color: var(--dim); white-space: nowrap; }
+#detail #patterns button.sel { color: var(--text); font-weight: 600; }
+#detail #patterns i { position: relative; width: 72px; height: 46px; border-radius: 14px; border: 1px solid var(--line); background: var(--sw, var(--btn)); }
+#detail #patterns .sel i { outline: 3px solid var(--thumb); outline-offset: -3px; }
+#detail #patterns [data-p=""] i::after { content: ""; position: absolute; inset: 0; margin: auto; width: 14px; height: 14px; border-radius: 3px; background: var(--text); }   /* Stop */
+#patterns [data-p="spin"] { --sw: conic-gradient(from 40deg, #ff7a1a, #3a1c08 35%, #1b1826 60%, #7a3a10 85%, #ff7a1a); }
+#patterns [data-p="chase"] { --sw: linear-gradient(90deg, #1b1826 0 33%, #ff9a3c 33% 66%, #1b1826 66%); }
+#patterns [data-p="rainbow"] { --sw: linear-gradient(90deg, #ff3b3b, #ffd23b, #3bff6a, #3bd0ff, #6a3bff, #ff3bd0); }
+#patterns [data-p="rotate"] { --sw: conic-gradient(#ff3b3b, #3bff6a, #3b6aff, #ff3b3b); }
+#patterns [data-p="cycle"] { --sw: linear-gradient(90deg, #ff3bd0, #ff3b3b, #ffd23b); }
+#patterns [data-p="breathe"] { --sw: radial-gradient(circle, #b98cff, #2c2740 75%); }
+#patterns [data-p="underwater"] { --sw: radial-gradient(circle at 30% 40%, #7fe9ff, #7fe9ff00 40%), linear-gradient(120deg, #0b3d91, #1fa3c4 55%, #0a2a6b); }
+#patterns [data-p="clouds"] { --sw: linear-gradient(90deg, #4f7fd1, #e9f1ff 50%, #4f7fd1); }
+#patterns [data-p="fire"] { --sw: radial-gradient(circle at 50% 110%, #ffe27a, #ff7a1a 45%, #7a1408 80%); }
+#patterns [data-p="storm"] { --sw: linear-gradient(100deg, #1d2740, #3b4a6b 40%, #e8f0ff 48%, #3b4a6b 56%, #1d2740); }
+#patterns [data-p="hard disco"] { --sw: linear-gradient(90deg, #ff2bd6 0 25%, #2bd6ff 25% 50%, #f7ff2b 50% 75%, #2bff7a 75%); }
+#patterns [data-p="soft disco"] { --sw: linear-gradient(90deg, #ff2bd6, #2bd6ff, #f7ff2b, #2bff7a); }
+#patterns [data-p="strobe"] { --sw: linear-gradient(90deg, #fff 0 20%, #1b1826 20% 40%, #fff 40% 60%, #1b1826 60% 80%, #fff 80%); }
+#patterns [data-p="red alert"] { --sw: radial-gradient(circle, #ff2a2a, #4a0606 80%); }
+#patterns [data-p="yellow alert"] { --sw: radial-gradient(circle, #ffd23b, #5a4200 80%); }
+@media (max-width: 370px) { #detail section { padding: 8px; } }
+#detail #speed-row label { grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+#detail #speed-row label > span { display: contents; }   /* label text, slider and readout in one row */
+#detail #speed-row input { order: 1; }
+#detail #speed-row output { order: 2; }
+
+/* Maintenance screen: covers the page while the server cannot be reached (ui.js showMaintenance) */
+#maint { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: grid; place-content: center; justify-items: center; gap: 14px; padding: max(24px, env(safe-area-inset-top)) 24px 24px; text-align: center; }
+#maint img { width: 100%; max-width: 240px; border-radius: 16px; }
+#maint p { margin: 0; max-width: 18em; font-size: 20px; font-weight: 600; line-height: 1.3; }
+#maint small { color: var(--dim); font-size: 13px; }
+#maint .scene { display: flex; align-items: center; gap: 18px; font-size: 76px; line-height: 1; }
+#maint .scene .bulb { filter: drop-shadow(0 0 16px #ffd86b); animation: flicker 1.8s linear infinite; }
+#maint .scene .spanner { animation: wobble 1.1s ease-in-out infinite; transform-origin: 30% 70%; }
+@keyframes flicker { 0%, 100% { opacity: 1; } 6% { opacity: .15; } 10% { opacity: 1; } 14% { opacity: .4; } 18% { opacity: 1; } 70% { opacity: 1; } 73% { opacity: .2; } 77% { opacity: .9; } }
+@keyframes wobble { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }
+@media (prefers-reduced-motion: reduce) { #maint .scene .bulb, #maint .scene .spanner { animation: none; } }
+
+/* Advanced */
+.cmd { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; }
+.cmd b { font-size: 13px; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+td { padding: 4px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+td:first-child { color: var(--dim); width: 46%; padding-right: 8px; }
+th { text-align: left; padding: 12px 0 4px; font-size: 12px; }
+#out { position: sticky; bottom: 8px; font-size: 12.5px; padding: 10px 12px; border-radius: 12px; background: #000c; border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ok { color: var(--ok); } .bad { color: var(--bad); }
+
+/* The moon on a floor heading: quiet floors are left alone by the House. Lit when on. */
+.scope .tool { flex: 0 0 auto; min-height: 40px; min-width: 40px; line-height: 1; }
+.scope .tool[aria-pressed="false"] { opacity: .35; }
+.scope .tool[aria-pressed="true"] { color: var(--accent); }
+.scope .tool[aria-pressed="true"] svg { fill: currentColor; }
+
+/* ---------- Skins ----------
+   A skin is a look for the same pages: only rules, never different markup or script. The pages set <html data-skin="name"> (ui.js setSkin,
+   the list is SKINS there) and every rule of a skin starts with [data-skin="name"]. "default" has no rules: it is everything above.
+   A skin's --bg must stay dark: the iPhone app draws the clock in white over a strip of that colour, and the browser's toolbar takes it too.
+   Tap areas keep their size (40 px), and the sliders named .hue .temp .bri .sat keep a gradient that shows what they change. */
+[data-skin] #out.ok { color: var(--ok); } [data-skin] #out.bad { color: var(--bad); }   /* a skin's own colour for #out must not hide good news or bad */
+
+/* ---------- Skin: Synth panel ---------- */
+/* The front panel of a Roland TR-808: charcoal metal, cream silkscreen, red LED digits, fader slots, square cap switches.
+   The 16 pattern buttons become the step keys, in four colour groups of four, with a red LED at the top of the selected one.
+   Everything else stays quiet so the keys are the one loud thing. */
+:root[data-skin="synth"] { --bg: #141414; --panel: #2a2a2c; --line: #5a574e; --text: #e9e4d4; --dim: #b4ae9c; --ok: #8fe3a0; --bad: #ff7a6b; --accent: #f08a1d;
+  --btn: #3a3a3d; --off: #3a3a3d; --thumb: #e9e4d4; --light-off: #1b1b1d; --font: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+[data-skin="synth"] body { background: #141414; font-weight: 500; }
+[data-skin="synth"] header { background: linear-gradient(90deg, #e03a1e 25%, #f08a1d 0 50%, #f4c62a 0 75%, #f2efe6 0) bottom / 100% 3px no-repeat; }
+[data-skin="synth"] h1 { font-size: 20px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+[data-skin="synth"] h2 { font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--text); }
+[data-skin="synth"] .hint { text-transform: none; letter-spacing: 0; }
+[data-skin="synth"] :focus-visible { outline: 2px solid #f4c62a; outline-offset: 2px; }
+
+/* Panels: brushed charcoal, 1 px cream outline, the title sits on the line */
+[data-skin="synth"] section { position: relative; border: 1px solid #e9e4d4aa; border-radius: 4px; background: repeating-linear-gradient(90deg, #ffffff07 0 1px, transparent 1px 3px), #2a2a2c; }
+[data-skin="synth"] section:has(> h2) { padding-top: 22px; }
+[data-skin="synth"] section > h2 { position: absolute; top: -7px; left: 10px; margin: 0; padding: 0 6px; background: #2a2a2c; line-height: 13px; }
+[data-skin="synth"] #detail section:has(> h2) { padding-top: 20px; }
+[data-skin="synth"] #detail #patterns-box h2 { align-items: center; }
+[data-skin="synth"] #detail #pat-now { font: 700 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .06em; text-transform: none; color: #ff3b30; background: #0b0b0b; padding: 3px 6px; border-radius: 2px; text-shadow: 0 0 6px #ff3b30aa; }
+[data-skin="synth"] #detail #pat-now:empty { display: none; }
+
+/* Buttons are moulded caps */
+[data-skin="synth"] button:not(.open), [data-skin="synth"] .btn { border-radius: 4px; border: 1px solid #000; background: linear-gradient(#4c4c4f, #38383a); color: var(--text); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  box-shadow: inset 0 1px 0 #ffffff30, 0 2px 0 #000; }
+[data-skin="synth"] button:not(.open):active { transform: translateY(2px); box-shadow: inset 0 1px 0 #ffffff20, 0 0 0 #000; }
+[data-skin="synth"] button.sel { background: linear-gradient(#f2efe6, #cfcabb); color: #141414; border-color: #000; }
+[data-skin="synth"] button:disabled { opacity: .5; filter: grayscale(1); cursor: not-allowed; }
+[data-skin="synth"] button.plain, [data-skin="synth"] .btn.plain, [data-skin="synth"] select.plain { background: none; border-color: transparent; box-shadow: none; color: var(--dim); }
+[data-skin="synth"] select.plain { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+[data-skin="synth"] button.plain:active { box-shadow: none; }
+
+/* Labels are silkscreen; readouts are red LED digits in a dark window */
+[data-skin="synth"] label, [data-skin="synth"] .ctl { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+[data-skin="synth"] output, [data-skin="synth"] .scope small, [data-skin="synth"] .dim small { font: 700 11px/1.3 ui-monospace, Menlo, monospace; letter-spacing: .04em; color: #ff3b30; background: #0b0b0b; padding: 1px 5px; border-radius: 2px; text-shadow: 0 0 6px #ff3b30aa; font-variant-numeric: tabular-nums; }
+[data-skin="synth"] .scope small, [data-skin="synth"] .dim small { justify-self: start; max-width: 100%; }
+[data-skin="synth"] .scope small:empty, [data-skin="synth"] .dim small:empty { display: none; }
+[data-skin="synth"] input[type=text], [data-skin="synth"] select { border-radius: 3px; background: #0e0e0e; border: 1px solid #000; box-shadow: inset 0 1px 3px #000, 0 1px 0 #ffffff20; color: var(--text); font: 500 14px ui-monospace, Menlo, monospace; text-transform: none; letter-spacing: 0; }
+[data-skin="synth"] input[type=checkbox] { accent-color: #f08a1d; }
+
+/* Home: tiles are small panels, heading lines are silkscreen */
+[data-skin="synth"] .card { border-radius: 4px; border: 1px solid #000; background: repeating-linear-gradient(90deg, #ffffff07 0 1px, transparent 1px 3px), linear-gradient(#303032, #262628); box-shadow: inset 0 1px 0 #ffffff1c; }
+[data-skin="synth"] .card.off-air { border-style: dashed; border-color: var(--line); }
+[data-skin="synth"] .scope.house { border-radius: 4px; border: 1px solid #e9e4d4aa; background: repeating-linear-gradient(90deg, #ffffff07 0 1px, transparent 1px 3px), #2a2a2c; }
+[data-skin="synth"] .dim .room { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+[data-skin="synth"] .card .more, [data-skin="synth"] .card .more:active { border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 22px; letter-spacing: 0; transform: none; }
+/* Each tile is a pad with its own LED, lit while the light is on. The LED sits over the arrow on the arrow's centre line (the arrow's column is
+   a fixed 36 px), the way the LEDs in the switch caps sit over their keys, so it lines up at every width and with big type. Its centre is at 12 px
+   from the top, which is the centre line of the confirmation mark beside it (.fate: top 8, 8 px tall). */
+[data-skin="synth"] .card .more::before { content: ""; position: absolute; top: 9px; left: 50%; width: 12px; height: 6px; margin-left: -6px; border-radius: 1px; background: #3a1210; box-shadow: inset 0 0 0 1px #000; }
+[data-skin="synth"] .card.on .more::before { background: #ff3b30; box-shadow: 0 0 6px 1px #ff3b30, inset 0 0 0 1px #000; }
+[data-skin="synth"] .card.on .room, [data-skin="synth"] .card.on small { opacity: 1; }
+[data-skin="synth"] .dim b, [data-skin="synth"] .scope b { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+[data-skin="synth"] .scope.house b, [data-skin="synth"] .scope.floor b { font-size: 14px; letter-spacing: .14em; color: var(--text); }
+[data-skin="synth"] .scope.house b::before, [data-skin="synth"] .scope.floor b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: #f4c62a; border-radius: 1px; }
+
+/* Faders: a thin dark slot carrying the gradient, a rectangular cap with a centre line */
+[data-skin="synth"] input[type=range] { border: 0; border-radius: 2px; background: var(--track, linear-gradient(90deg, #f08a1d var(--fill, 50%), #0c0c0c var(--fill, 50%))) center / 100% 6px no-repeat, linear-gradient(#000, #000) center / 100% 10px no-repeat; }
+[data-skin="synth"] input[type=range]::-webkit-slider-thumb { width: 16px; height: 26px; border-radius: 3px; border: 1px solid #000; background: linear-gradient(90deg, transparent 6px, #e9e4d4 6px 8px, transparent 8px), linear-gradient(#66666a, #3a3a3d); box-shadow: inset 0 1px 0 #ffffff40, 0 2px 3px #000a; }
+[data-skin="synth"] input[type=range]::-moz-range-thumb { width: 14px; height: 24px; border-radius: 3px; border: 1px solid #000; background: linear-gradient(90deg, transparent 5px, #e9e4d4 5px 7px, transparent 7px), linear-gradient(#66666a, #3a3a3d); }
+[data-skin="synth"] #detail input[type=range]::-webkit-slider-thumb { width: 16px; height: 30px; }
+[data-skin="synth"] input.bri { --track: linear-gradient(90deg, #3a3a3d, #fff); }
+
+/* Knobs: black, cream pointer, the value arc stays as a ring */
+[data-skin="synth"] .knob { box-shadow: 0 3px 8px #000a, inset 0 0 0 1px #000; }
+[data-skin="synth"] .knob::before { inset: 14%; background: radial-gradient(circle at 35% 28%, #4a4a4d, #0c0c0c 70%); box-shadow: inset 0 1px 0 #ffffff40, 0 0 0 2px #000; }
+[data-skin="synth"] .knob i::after { background: #e9e4d4; width: 4px; margin-left: -2px; border-radius: 1px; top: 17%; }
+[data-skin="synth"] .knob:focus-within { outline-color: #f4c62a; }
+
+/* Switches: a square cap with a red LED, lit when on */
+[data-skin="synth"] .switch i { border-radius: 3px; border: 1px solid #000; background: linear-gradient(#4c4c4f, #38383a); box-shadow: inset 0 1px 0 #ffffff30, 0 2px 0 #000; }
+[data-skin="synth"] .switch i::after { top: calc(50% - 3px); left: calc(50% - 6px); width: 12px; height: 6px; border-radius: 1px; background: #3a1210; box-shadow: inset 0 0 0 1px #000; transition: background .15s; }
+[data-skin="synth"] .switch input:checked + i { background: linear-gradient(#38383a, #424245); box-shadow: inset 0 1px 2px #000, 0 1px 0 #000; transform: translateY(1px); }
+[data-skin="synth"] .switch input:checked + i::after { transform: none; background: #ff3b30; box-shadow: 0 0 6px 1px #ff3b30, inset 0 0 0 1px #000; }
+[data-skin="synth"] .switch input:focus-visible + i { outline-color: #f4c62a; }
+
+/* Globe: a dark lens in a cream bezel, glow kept */
+[data-skin="synth"] #globe, [data-skin="synth"] .knob .hole { background: #0c0c0c; }
+[data-skin="synth"] .knob .hole { border-color: #000; box-shadow: 0 0 0 1px #e9e4d4aa; }
+[data-skin="synth"] .knob.halo i::after { top: 1%; width: 8%; margin-left: -4%; border-radius: 50%; border-color: #000; }
+[data-skin="synth"] .ring { font: 800 13px ui-monospace, Menlo, monospace; }
+[data-skin="synth"] .ring.sel { box-shadow: 0 0 0 2px #e9e4d4, 0 0 0 4px #000a; }
+
+/* Targets: quiet caps; the selected one is the pale cap */
+[data-skin="synth"] #detail #targets button { border-radius: 4px; font-size: 12px; }
+
+/* The memorable part: the 16 step keys. Two rows of eight, six columns on narrow phones. */
+[data-skin="synth"] #detail #patterns { gap: 6px; }
+[data-skin="synth"] #detail #patterns button { flex-basis: 58px; border: 0; background: none; box-shadow: none; font-size: 9px; letter-spacing: .06em; color: var(--dim); }
+[data-skin="synth"] #detail #patterns button.sel { background: none; color: var(--text); }
+[data-skin="synth"] #detail #patterns i { width: 58px; height: 46px; border-radius: 3px; border: 1px solid #000; background: var(--k, #f2efe6); box-shadow: inset 0 2px 0 #ffffff66, inset 0 -4px 0 #00000040, 0 2px 0 #000, 0 3px 4px #0008; }
+[data-skin="synth"] #detail #patterns button:nth-child(n+2) { --k: #e03a1e; }
+[data-skin="synth"] #detail #patterns button:nth-child(n+6) { --k: #f08a1d; }
+[data-skin="synth"] #detail #patterns button:nth-child(n+10) { --k: #f4c62a; }
+[data-skin="synth"] #detail #patterns button:nth-child(n+14) { --k: #f2efe6; }
+[data-skin="synth"] #detail #patterns i::before { content: ""; position: absolute; top: 4px; left: calc(50% - 9px); width: 18px; height: 6px; border-radius: 1px; background: #1d0a08; box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #00000050; }
+[data-skin="synth"] #detail #patterns .sel i { outline: 0; transform: translateY(1px); box-shadow: inset 0 1px 0 #ffffff40, inset 0 -2px 0 #00000040, 0 1px 0 #000; }
+[data-skin="synth"] #detail #patterns .sel i::before { background: #ff3b30; box-shadow: 0 0 7px 2px #ff3b30, inset 0 0 0 1px #000; }
+[data-skin="synth"] #detail #patterns [data-p=""] i::after { background: #141414; }
+[data-skin="synth"] #detail #patterns button:active { transform: none; box-shadow: none; }
+[data-skin="synth"] #detail #patterns button:disabled { filter: grayscale(1) brightness(.7); }
+
+/* Advanced */
+[data-skin="synth"] .cmd { border-top-color: var(--line); }
+[data-skin="synth"] .cmd b, [data-skin="synth"] th { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+[data-skin="synth"] td { border-top-color: #e9e4d430; }
+[data-skin="synth"] #out { font-family: ui-monospace, Menlo, monospace; background: #0b0b0bf0; border: 1px solid #e9e4d4aa; border-radius: 3px; box-shadow: 0 0 0 2px #000; }
+
+/* Wide silkscreen must never widen a column; narrow phones get tighter lettering */
+[data-skin="synth"] output { white-space: nowrap; align-self: flex-start; }
+@media (max-width: 399px) { [data-skin="synth"] .dim b, [data-skin="synth"] .scope b { font-size: 11px; letter-spacing: .03em; } [data-skin="synth"] .dim small { letter-spacing: 0; padding: 1px 3px; } [data-skin="synth"] select.plain, [data-skin="synth"] button.plain { letter-spacing: .04em; } }
+
+/* ---------- Skin: Modular rack ---------- */
+/* A Eurorack case: near-black rails for the page, plain aluminium modules for tiles and sections, a screw in every corner.
+   Black hardware (caps, knobs, slide pots) and one accent, patch-cable yellow; red LEDs say "on". Panel text is dark ink,
+   case text is light: the tokens are redefined on the modules, so every label inherits the right one. */
+:root[data-skin="rack"] { --bg: #121211; --panel: #cfcdc6; --line: #2c2b28; --text: #e8e6df; --dim: #a3a19a; --ok: #7be0a4; --bad: #ff8a80; --accent: #f0b429;
+  --btn: #1b1b1b; --off: #77756f; --thumb: #f4f4f0; --light-off: #1b1b1b; --font: "Helvetica Neue", Helvetica, Arial, sans-serif; --sk: #4a4944 0 .8px, #b4b2aa 1.2px 2.2px, #6e6d67 2.6px 3.2px, transparent 3.6px; }
+[data-skin="rack"] body { font-variant-numeric: tabular-nums; }
+[data-skin="rack"] h1 { font-size: 19px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+[data-skin="rack"] #detail h1 { font-size: 20px; }
+/* Modules */
+[data-skin="rack"] .card, [data-skin="rack"] .scope.house, [data-skin="rack"] section { --text: #161616; --dim: #3d3c38; --line: #7f7d77; --ok: #0b4a22; --bad: #7a0c06; color: var(--text); border: 1px solid #050505; border-radius: 3px; box-shadow: inset 0 1px 0 #fff9, 0 2px 5px #000b;
+  background: radial-gradient(circle 4px at 6px 6px, var(--sk)), radial-gradient(circle 4px at calc(100% - 6px) 6px, var(--sk)), radial-gradient(circle 4px at 6px calc(100% - 6px), var(--sk)), radial-gradient(circle 4px at calc(100% - 6px) calc(100% - 6px), var(--sk)),
+    repeating-linear-gradient(0deg, #0000 0 1px, #00000009 1px 2px), linear-gradient(#dddbd4, #bcbab2); }
+[data-skin="rack"] .dim { padding-left: 16px; }   /* clear of the corner screws */
+[data-skin="rack"] .scope.house { padding: 12px 14px; }
+[data-skin="rack"] .card.on .room, [data-skin="rack"] .card.on small { opacity: 1; }
+[data-skin="rack"] section { padding: 14px 16px; }
+[data-skin="rack"] #detail section { padding: 12px 14px; }
+[data-skin="rack"] .card.off-air { opacity: 1; filter: brightness(.78) grayscale(.5); }
+[data-skin="rack"] h2 { font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--text); padding-bottom: 5px; border-bottom: 2px solid var(--text); }
+[data-skin="rack"] #detail #pat-now { font-weight: 700; letter-spacing: .02em; }
+[data-skin="rack"] .dim b { font-weight: 700; letter-spacing: .01em; }
+[data-skin="rack"] label, [data-skin="rack"] .ctl { font-weight: 700; letter-spacing: .04em; }
+[data-skin="rack"] .hint { font-weight: 400; letter-spacing: 0; }
+/* Heading lines sit on the case */
+[data-skin="rack"] .scope b { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+[data-skin="rack"] .scope.house b, [data-skin="rack"] .scope.floor b { font-size: 13px; }
+[data-skin="rack"] .scope small { font-weight: 700; }
+/* Black caps */
+[data-skin="rack"] button, [data-skin="rack"] .btn { border-radius: 3px; border: 1px solid #000; background: linear-gradient(#34342f, #151514); color: #eeede8; font-weight: 700; box-shadow: inset 0 1px 0 #fff3, 0 1px 0 #fff7; }
+[data-skin="rack"] button.sel { background: linear-gradient(#f6c548, #d99f1c); color: #161616; position: relative; box-shadow: inset 0 1px 0 #fff8, 0 1px 0 #fff7; }
+[data-skin="rack"] button.sel::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #ff4a3d; box-shadow: 0 0 4px #ff4a3d, 0 0 0 1px #5a0f0a; }
+[data-skin="rack"] button.plain, [data-skin="rack"] .btn.plain, [data-skin="rack"] select.plain { background: none; border-color: transparent; box-shadow: none; color: var(--dim); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 12px; }
+[data-skin="rack"] #detail #targets button { border-radius: 3px; }
+[data-skin="rack"] #detail #patterns button, [data-skin="rack"] #detail #patterns button.sel { border: 0; background: none; box-shadow: none; color: var(--text); }
+[data-skin="rack"] #detail #patterns i { border-radius: 3px; border: 1px solid #000; box-shadow: inset 0 1px 0 #fff3, 0 1px 0 #fff7; }
+[data-skin="rack"] #detail #patterns .sel i { outline-color: #f0b429; }
+[data-skin="rack"] #detail #patterns [data-p=""] i::after { background: #eeede8; }
+[data-skin="rack"] #detail input.bri { --track: linear-gradient(90deg, var(--tint, #fff) var(--fill, 50%), #262624 var(--fill, 50%)); }
+/* Displays and sockets for typing */
+[data-skin="rack"] input[type=text], [data-skin="rack"] select:not(.plain) { border-radius: 3px; border: 1px solid #000; background: #1b1b1b; color: #f2f1ec; box-shadow: inset 0 2px 4px #000c, 0 1px 0 #fff7; font-weight: 400; }
+[data-skin="rack"] input[type=checkbox] { accent-color: #f0b429; }
+[data-skin="rack"] td { border-top-color: #7f7d77; }
+[data-skin="rack"] output { font-weight: 700; }
+[data-skin="rack"] #out { border-radius: 3px; background: #050505e6; border-color: #3a3a37; color: var(--text); }
+/* Jack socket: the light's real colour is the lens, in a steel ring */
+/* Bat-handle toggle: the lever sits right and a red LED glows on the left when on */
+[data-skin="rack"] .switch i { border-radius: 3px; border: 1px solid #000; background: radial-gradient(circle at calc(100% - var(--h) * .4) 50%, #3a1a17 0 calc(var(--h) * .12), #0000 calc(var(--h) * .12 + .5px)), linear-gradient(#0a0a0a, #272725); box-shadow: 0 0 0 1px #8d8c86; }
+[data-skin="rack"] .switch input:checked + i { background: radial-gradient(circle at calc(var(--h) * .4) 50%, #ffb0a8 0 calc(var(--h) * .05), #ff4a3d calc(var(--h) * .09) calc(var(--h) * .12), #ff4a3d66 calc(var(--h) * .2), #0000 calc(var(--h) * .3)), linear-gradient(#0a0a0a, #272725); box-shadow: 0 0 0 1px #8d8c86, 0 0 8px #ff4a3d99; }
+[data-skin="rack"] .switch i::after { top: 2px; left: 2px; width: calc(var(--h) - 8px); height: calc(var(--h) - 8px); border-radius: 2px; box-shadow: 0 1px 2px #000b;
+  background: linear-gradient(90deg, #0000 calc(50% - .5px), #0004 calc(50% - .5px) calc(50% + .5px), #0000 calc(50% + .5px)), linear-gradient(90deg, #8d8c86, #f3f2ee 30%, #d4d3cd 60%, #85847e); }
+/* Slide pots: a dark slot (the gradient stays in it), a black cap with a white line, scale ticks below */
+[data-skin="rack"] input[type=range] { border: 0; border-radius: 0; background: var(--track, linear-gradient(90deg, var(--accent) var(--fill, 50%), #262624 var(--fill, 50%))) center 9px / 100% 8px no-repeat, linear-gradient(#000, #000) center 7px / 100% 12px no-repeat, repeating-linear-gradient(90deg, #161616 0 1px, #0000 1px 10%) center bottom / 100% 4px no-repeat; }
+[data-skin="rack"] input[type=range]::-webkit-slider-thumb { width: 16px; border: 1px solid #000; border-radius: 2px; box-shadow: 0 1px 3px #000c, inset 0 1px 0 #fff3; background: linear-gradient(90deg, #0000 calc(50% - 1px), #f4f4f0 calc(50% - 1px) calc(50% + 1px), #0000 calc(50% + 1px)), linear-gradient(90deg, #121212, #3a3a37 50%, #121212); }
+[data-skin="rack"] #detail input[type=range]::-webkit-slider-thumb { width: 16px; height: 30px; border-radius: 2px; }
+[data-skin="rack"] input[type=range]::-moz-range-thumb { width: 14px; height: 24px; border: 1px solid #000; border-radius: 2px; background: linear-gradient(90deg, #0000 calc(50% - 1px), #f4f4f0 calc(50% - 1px) calc(50% + 1px), #0000 calc(50% + 1px)), #1b1b1b; }
+/* Knob: black knurled cap, white pointer, a yellow arc on the rim */
+[data-skin="rack"] .knob { box-shadow: 0 2px 4px #0008, inset 0 0 0 1px #0005; }
+[data-skin="rack"] .knob::before { inset: 11%; background: repeating-conic-gradient(#ffffff10 0 5deg, #0000 5deg 10deg), radial-gradient(circle at 35% 28%, #3c3c39, #141414 65%); box-shadow: 0 0 0 1px #000, 0 2px 3px #000a; }
+[data-skin="rack"] .knob i::after { width: 3px; margin-left: -1.5px; border-radius: 1px; }
+/* Globe: a round window in steel */
+[data-skin="rack"] #globe, [data-skin="rack"] .knob .hole { background: #0c0c0b; }
+[data-skin="rack"] .knob .hole { border-color: #050505; box-shadow: 0 0 0 2px #8d8c86; }
+[data-skin="rack"] .knob.halo i::after { top: 1%; width: 8%; margin-left: -4%; border-radius: 50%; }
+[data-skin="rack"] .ring.sel { box-shadow: 0 0 0 2px #f0b429, 0 0 0 4px #000; }
+/* Focus: yellow ring over a dark inner ring, so it shows on the case and on aluminium */
+[data-skin="rack"] button:focus-visible, [data-skin="rack"] .card:focus-within, [data-skin="rack"] .scope .open:focus-visible, [data-skin="rack"] .switch input:focus-visible + i, [data-skin="rack"] .knob:focus-within,
+[data-skin="rack"] input:focus-visible, [data-skin="rack"] select:focus-visible { outline: 2px solid #f0b429; outline-offset: 2px; box-shadow: 0 0 0 2px #161616; }
+@media (prefers-reduced-motion: reduce) { [data-skin="rack"] .switch i, [data-skin="rack"] .switch i::after { transition: none; } }
+
+/* ---------- Skin: PADD ---------- */
+/* A handheld PADD from Star Trek: The Next Generation (LCARS). Flat colour blocks on black, separated by black gaps, and two shapes only:
+   the elbow (a thick bar turning into a thinner one frames every section and room) and the pill (buttons, switches, sliders).
+   Labels sit at the bottom right of their block, in tall condensed capitals. Text on a colour block is black, free text is orange or peach. */
+:root[data-skin="padd"] { --bg: #000; --panel: #000; --line: #3a2a14; --text: #ffcc99; --dim: #cc99cc; --ok: #99cc99; --bad: #ff7766; --accent: #ff9900;
+  --btn: #9999cc; --off: #3a2a14; --thumb: #ffcc99; --light-off: #1a1208; --font: "DIN Condensed", "Avenir Next Condensed", "Arial Narrow", sans-serif;
+  --c: #ff9900; --c2: #ffcc99; }
+[data-skin="padd"] body { font-size: 17px; line-height: 1.15; text-transform: uppercase; letter-spacing: .03em; }
+[data-skin="padd"] main { gap: 10px; }
+[data-skin="padd"] h1 { font-size: 32px; font-weight: 700; color: #ff9900; letter-spacing: .06em; line-height: 1; }
+[data-skin="padd"] h2 { font-size: 16px; font-weight: 700; color: #000; letter-spacing: .06em; }
+[data-skin="padd"] .hint, [data-skin="padd"] #d-sub { font-size: 15px; color: #cc99cc; }
+[data-skin="padd"] a { color: #ffcc99; }
+[data-skin="padd"] #detail h1 { font-size: 28px; }
+/* Elbow: a thick left bar turning through a big radius into a 24 px top bar that carries the heading. Colours rotate. */
+[data-skin="padd"] section { --c: #ff9900; }
+[data-skin="padd"] section:nth-of-type(7n+2) { --c: #cc99cc; --c2: #ffcc66; }
+[data-skin="padd"] section:nth-of-type(7n+3) { --c: #9999ff; --c2: #ffcc99; }
+[data-skin="padd"] section:nth-of-type(7n+4) { --c: #cc6666; --c2: #9999cc; }
+[data-skin="padd"] section:nth-of-type(7n+5) { --c: #ffcc66; --c2: #cc99cc; }
+[data-skin="padd"] section:nth-of-type(7n+6) { --c: #9999cc; --c2: #ff9900; }
+[data-skin="padd"] section:nth-of-type(7n+7) { --c: #ffcc99; --c2: #9999ff; }
+[data-skin="padd"] section, [data-skin="padd"] #detail section { background: #000; border: 0; border-left: 16px solid var(--c); border-top: 24px solid var(--c); border-radius: 34px 0 0 0; padding: 0 0 4px 10px; }
+[data-skin="padd"] section > h2 { margin: -24px 0 0; height: 24px; line-height: 24px; text-align: right; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-skin="padd"] section > :not(h2):first-child { margin-top: 10px; }
+[data-skin="padd"] #detail #patterns-box h2 { display: block; } [data-skin="padd"] #detail #pat-now { color: #000; font-size: 16px; text-transform: uppercase; letter-spacing: .06em; }
+/* A floor is an elbow: its heading bar turns down into a thick left bar beside its tiles. */
+[data-skin="padd"] .part { --c: #cc99cc; gap: 4px; padding-left: 6px; border-left: 12px solid var(--c); border-radius: 26px 0 0 0; }
+[data-skin="padd"] .part:nth-of-type(even) { --c: #9999ff; }
+[data-skin="padd"] .part > .scope.floor { margin-left: -18px; border-radius: 26px 12px 12px 0; background: var(--c); }
+[data-skin="padd"] .tiles, [data-skin="padd"] #rooms { gap: 4px; }
+/* Heading lines: in a room they ride in the elbow's top bar; house and floor are pill bars of their own. */
+[data-skin="padd"] .scope { min-height: 24px; height: 24px; padding: 0 3px 0 14px; gap: 4px; }
+[data-skin="padd"] .scope .open { gap: 4px; } [data-skin="padd"] .scope .switch { --h: 20px; }
+[data-skin="padd"] .scope b, [data-skin="padd"] .scope.house b, [data-skin="padd"] .scope.floor b { font-size: 17px; font-weight: 700; color: #000; letter-spacing: .02em; }
+[data-skin="padd"] .scope small { font-size: 14px; color: #000; }
+[data-skin="padd"] .scope.house { height: auto; padding: 6px 8px 6px 10px; border: 0; border-radius: 40px 12px 12px 40px; background: #ffcc66; }
+[data-skin="padd"] .orb { flex-basis: 56px; height: 56px; border: 3px solid #000; }
+[data-skin="padd"] .scope.house p, [data-skin="padd"] .scope.house p.bad { font-size: 14px; color: #000; }
+[data-skin="padd"] .scope.house p.bad { font-weight: 700; }
+[data-skin="padd"] .scope .tool { color: #000; }
+[data-skin="padd"] .scope .tool[aria-pressed="true"] { color: #000; }
+[data-skin="padd"] .scope .switch i { background: #000; } [data-skin="padd"] .scope .switch i::after { background: #8a6a40; }
+[data-skin="padd"] .scope .switch input:checked + i { background: #000; } [data-skin="padd"] .scope .switch input:checked + i::after { background: var(--c); }
+[data-skin="padd"] .scope .open:focus-visible, [data-skin="padd"] .scope .switch input:focus-visible + i { outline-color: #000; }
+/* Tiles: the swatch is a tall end cap with rounded left corners, then a colour block with the label at its bottom right. */
+[data-skin="padd"] .card { --c2: #ffcc99; border: 0; border-radius: 20px 0 0 20px; background: var(--c2); }
+[data-skin="padd"] .card:nth-child(4n+2) { --c2: #9999cc; } [data-skin="padd"] .card:nth-child(4n+3) { --c2: #cc99cc; } [data-skin="padd"] .card:nth-child(4n+4) { --c2: #ffcc66; }
+[data-skin="padd"] .card:not(.on) { background: #3a2a14; }
+[data-skin="padd"] .card::before { display: none; }
+[data-skin="padd"] .card.on::after { height: 7px; border-top: 2px solid #000; box-sizing: border-box; }
+[data-skin="padd"] .card:focus-within { outline: 3px solid #ffffcc; }
+[data-skin="padd"] .dim { text-align: right; padding: 3px 2px 9px 12px; line-height: 1; }
+[data-skin="padd"] .dim b { font-size: 18px; font-weight: 700; }
+[data-skin="padd"] .dim .room, [data-skin="padd"] .dim small { font-size: 13px; }
+[data-skin="padd"] .card.on .dim b, [data-skin="padd"] .card.on .room, [data-skin="padd"] .card.on small, [data-skin="padd"] .card.on .more { color: #000; opacity: 1; }
+[data-skin="padd"] .card:not(.on) .dim b, [data-skin="padd"] .card:not(.on) .room, [data-skin="padd"] .card:not(.on) small { color: #ffcc99; }
+[data-skin="padd"] .card.gone small { font-weight: 700; }
+[data-skin="padd"] .card .fate { left: 10px; right: auto; }   /* the labels sit at the right */
+[data-skin="padd"] .card.on .fate[data-fate="sent"] { border-color: #000; } [data-skin="padd"] .card.on .fate[data-fate="ok"], [data-skin="padd"] .card.on .fate[data-fate="bad"] { background: #000; }
+[data-skin="padd"] .card.off-air { opacity: .6; filter: grayscale(.7); }
+/* Buttons: pills with the label at the bottom right. Selected is near-white; the pattern and target banks rotate through the set. */
+[data-skin="padd"] button, [data-skin="padd"] .btn { border: 0; border-radius: 20px; background: var(--btn); color: #000; font-size: 17px; font-weight: 700; letter-spacing: .05em; place-items: end; padding: 0 16px 4px 12px; text-align: right; text-transform: uppercase; }
+[data-skin="padd"] button:active { transform: none; filter: brightness(1.2); }
+[data-skin="padd"] #remotes button:has(> svg) { place-items: center; padding: 0; }   /* an icon button sits in the middle, not in the corner a word would take */
+[data-skin="padd"] button.sel, [data-skin="padd"] #detail #targets button.sel { background: #ffffcc; color: #000; }
+[data-skin="padd"] button:disabled { opacity: 1; background: #3a2a14; color: #cc99cc; }
+[data-skin="padd"] button.plain, [data-skin="padd"] .btn.plain, [data-skin="padd"] select.plain { background: #cc99cc; color: #000; border: 0; border-radius: 20px; padding: 0 14px 4px 12px; font-size: 16px; place-items: end; }
+[data-skin="padd"] select.plain { width: auto; min-width: 0; padding-top: 6px; }
+[data-skin="padd"] :is(button, select, input, .btn):focus-visible { outline: 3px solid #ffffcc; outline-offset: 2px; }
+[data-skin="padd"] #detail #targets button { border-radius: 20px; place-items: center; padding: 0; font-size: 17px; }
+[data-skin="padd"] #detail #patterns button, [data-skin="padd"] #detail #patterns button.sel { background: none; color: #ffcc99; font-size: 13px; padding: 0; border-radius: 0; place-items: center; text-align: center; letter-spacing: 0; }
+[data-skin="padd"] #detail #patterns i { border: 0; border-radius: 23px; }
+[data-skin="padd"] #detail #patterns .sel i { outline: 4px solid #ffffcc; }
+[data-skin="padd"] #detail #patterns [data-p=""] i { background: #cc6666; }
+[data-skin="padd"] #detail #patterns [data-p=""] i::after { background: #000; }
+[data-skin="padd"] #detail #targets button { place-items: end; padding: 0 12px 3px 6px; text-align: right; height: 36px; }
+[data-skin="padd"] #detail #patterns { gap: 4px; } [data-skin="padd"] #detail #targets { gap: 4px; }
+[data-skin="padd"] #targets button:nth-child(7n+1) { background: #ff9900; }
+[data-skin="padd"] #targets button:nth-child(7n+2) { background: #ffcc99; }
+[data-skin="padd"] #targets button:nth-child(7n+3) { background: #cc99cc; }
+[data-skin="padd"] #targets button:nth-child(7n+4) { background: #9999cc; }
+[data-skin="padd"] #targets button:nth-child(7n+5) { background: #9999ff; }
+[data-skin="padd"] #targets button:nth-child(7n+6) { background: #cc6666; }
+[data-skin="padd"] #targets button:nth-child(7n+7) { background: #ffcc66; }
+[data-skin="padd"] #targets button:disabled { background: #3a2a14; }
+/* Switch: a pill, orange when on, grey-brown when off. */
+[data-skin="padd"] .switch { width: calc(var(--h) * 2); }
+[data-skin="padd"] .switch i { background: #3a2a14; transition: none; } [data-skin="padd"] .switch input:checked + i { background: #ff9900; }
+[data-skin="padd"] .switch i::after { background: #ffcc99; transition: none; } [data-skin="padd"] .switch input:checked + i::after { background: #000; transform: translateX(var(--h)); }
+/* Sliders: a flat bar, orange up to --fill, thumb a block edged in black. Hue, temp, bri and sat keep their gradients. */
+[data-skin="padd"] input[type=range] { height: 22px; border: 0; border-radius: 11px; background: var(--track, linear-gradient(90deg, #ff9900 var(--fill, 50%), #3a2a14 var(--fill, 50%))); }
+[data-skin="padd"] input[type=range]::-webkit-slider-thumb { width: 14px !important; height: 30px !important; border-radius: 3px; background: #ffffcc; border: 3px solid #000; box-shadow: none; }
+[data-skin="padd"] input[type=range]::-moz-range-thumb { width: 8px; height: 24px; border-radius: 3px; background: #ffffcc; border: 3px solid #000; }
+[data-skin="padd"] input.temp { --track: linear-gradient(90deg, #ffb46b, #fff, #cfe2ff); } [data-skin="padd"] input.bri { --track: linear-gradient(90deg, #3a2a14, #ffcc99); }
+[data-skin="padd"] label, [data-skin="padd"] .ctl { font-size: 15px; color: #ffcc99; }
+[data-skin="padd"] output { font-size: 24px; font-weight: 700; color: #ff9900; line-height: 1; }
+/* Knob and globe stay round: flat rings, no glow. */
+[data-skin="padd"] .knob { box-shadow: none; background: conic-gradient(#ff9900 var(--a, 0deg), #3a2a14 var(--a, 0deg)); }
+[data-skin="padd"] .knob.hue { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+[data-skin="padd"] .knob::before { background: #000; box-shadow: none; inset: 16%; } [data-skin="padd"] .knob i::after { background: #ffffcc; width: 8px; margin-left: -4px; border-radius: 2px; }
+[data-skin="padd"] .knob:focus-within { outline: 3px solid #ffffcc; }
+[data-skin="padd"] #globe, [data-skin="padd"] .knob .hole { background: #000; }
+[data-skin="padd"] .knob .hole { border: 6px solid #000; }
+[data-skin="padd"] .knob.halo i::after { top: 1%; width: 8%; margin-left: -4%; border-radius: 50%; }
+[data-skin="padd"] #detail input[type=range] { height: 22px; }
+[data-skin="padd"] #detail input.bri { --track: linear-gradient(90deg, #3a2a14, #ffcc99); }
+[data-skin="padd"] #orb b { color: #ffffcc; }
+[data-skin="padd"] .ring { font-size: 18px; font-weight: 700; color: #ffcc99; text-shadow: none; } [data-skin="padd"] .ring.sel { box-shadow: 0 0 0 3px #ffffcc; background: #000a; color: #ffffcc; }
+/* Advanced */
+[data-skin="padd"] input[type=text], [data-skin="padd"] select { border: 0; border-radius: 22px; background: #ffcc99; color: #000; font-size: 18px; font-weight: 700; padding: 0 16px; }
+[data-skin="padd"] select { background-color: #9999cc; }
+[data-skin="padd"] input[type=checkbox] { accent-color: #ff9900; }
+[data-skin="padd"] .cmd { border-top: 4px solid #3a2a14; } [data-skin="padd"] .cmd b { font-size: 17px; color: #ffcc66; }
+[data-skin="padd"] table { font-size: 15px; } [data-skin="padd"] td { border-top: 3px solid #3a2a14; color: #ffcc99; } [data-skin="padd"] td:first-child { color: #cc99cc; }
+[data-skin="padd"] th { color: #ff9900; font-size: 16px; }
+[data-skin="padd"] #out { border: 0; border-left: 12px solid #9999cc; border-radius: 24px 0 0 0; background: #1a1208; font-size: 15px; padding: 10px 12px; }
+/* Maintenance screen: the message in an elbow frame. */
+[data-skin="padd"] #maint p { font-size: 26px; font-weight: 700; color: #ffcc99; text-align: left; border-left: 16px solid #ff9900; border-top: 16px solid #ff9900; border-radius: 40px 0 0 0; padding: 10px 0 8px 14px; }
+[data-skin="padd"] #maint small { font-size: 16px; color: #cc99cc; }
+[data-skin="padd"] #maint img { border-radius: 24px 0 0 0; }
+@media (max-width: 380px) { [data-skin="padd"] .dim b { font-size: 17px; letter-spacing: 0; } }
+@media (prefers-reduced-motion: reduce) { [data-skin="padd"] * { transition: none !important; } }
+
+/* The tile's light is drawn for Default. The other skins keep their own on indicator (Synth's LED) and show this one only as the mark of a change, where that mark always sat. */
+[data-skin="synth"] .card .fate, [data-skin="rack"] .card .fate { top: 8px; right: 34px; }
+[data-skin="synth"] .card .fate:not([data-fate="sent"], [data-fate="ok"], [data-fate="bad"]), [data-skin="rack"] .card .fate:not([data-fate="sent"], [data-fate="ok"], [data-fate="bad"]),
+[data-skin="padd"] .card .fate:not([data-fate="sent"], [data-fate="ok"], [data-fate="bad"]) { display: none; }
+
+/* A button that removes something: outlined in the bad colour, in every skin. After the skins so that it outranks their button rules. */
+button.danger, [data-skin] button.danger { background: none; border-color: var(--bad); color: var(--bad); box-shadow: none; }
+
+/* ---------- The Party show ----------
+   index.html's window.pulse: a tile whose light just changed gets .flash (a short eased brightening and an inner glow in its colour, once per step), and while a run targets the
+   House <html class="partying"> lights the page: a wash behind everything (body::before, three soft colours that glide like the lights), a glow on the House card and the tab bar, and a
+   coloured rim on the shortcuts. --pa --pb --pc are the colours of the first three lights in the pulse and --pt how long they take to move. Buttons keep their own fill. After the skins. */
+@property --pa { syntax: "<color>"; inherits: true; initial-value: #0000; }
+@property --pb { syntax: "<color>"; inherits: true; initial-value: #0000; }
+@property --pc { syntax: "<color>"; inherits: true; initial-value: #0000; }
+:root { transition: --pa var(--pt, 2s) ease-in-out, --pb var(--pt, 2s) ease-in-out, --pc var(--pt, 2s) ease-in-out; }
+@keyframes flash {
+  0%, 100% { filter: brightness(1); box-shadow: inset 0 0 0 0 transparent; }
+  30% { filter: brightness(1.6); box-shadow: inset 0 0 22px 2px var(--led, var(--accent)); }
+}
+.card.flash { animation: flash .6s ease-in-out; }
+html.partying body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background: radial-gradient(70% 45% at 20% 10%, var(--pa), transparent 70%), radial-gradient(70% 45% at 85% 40%, var(--pb), transparent 70%), radial-gradient(80% 50% at 40% 95%, var(--pc), transparent 70%); }
+html.partying .scope.house { box-shadow: 0 0 24px -4px var(--pa), inset 0 0 0 1px var(--pa); }
+html.partying #tabs { box-shadow: 0 -2px 18px -6px var(--pa); }
+html.partying .shortcuts button, html.partying .np { border-color: var(--pb); box-shadow: 0 0 10px -3px var(--pb); }
+@media (prefers-reduced-motion: reduce) { :root { transition: none; } .card.flash { animation: none; } }
+
+/* ---------- Type on TV and Kid mode ----------
+   The sheet from the Keyboard key. The tab bar and the dock go (kept in the layout, so Remotes measures the same) while it is open. --kb-bottom and --kb-max are set in the page's own
+   units by index.html, from the visual viewport, so the sheet sits above the iPhone keyboard. The sheet scrolls inside itself, the page never does. */
+html.kb-open { overflow: hidden; }
+html.kb-open #tabs, html.kb-open #now-dock { visibility: hidden; }
+#kb-scrim { position: fixed; inset: 0; z-index: 8; background: #07060bb3; }
+#kb-sheet { position: fixed; left: 0; right: 0; bottom: var(--kb-bottom, 0px); z-index: 9; max-width: 520px; margin: 0 auto; max-height: var(--kb-max, 90vh); overflow-y: auto; overscroll-behavior: contain;
+  display: grid; gap: 10px; align-content: start; background: var(--panel); border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; padding: 14px 16px max(24px, env(safe-area-inset-bottom)); }
+#kb-sheet[data-up] { padding-bottom: 12px; }
+[data-skin="rack"] #kb-sheet { background: var(--bg); }   /* Rack's panels are light with dark ink; the sheet is dark like the rest of its night screens */
+.kb-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.kb-head h2 { margin: 0; font-size: 18px; color: var(--text); text-transform: none; letter-spacing: 0; }
+#kb-sheet #kb-in { font-size: 16px; }   /* under 16 px iOS zooms the page when the field takes focus, and this app does not zoom */
+#kb-box { min-height: 44px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--well); display: flex; flex-wrap: wrap; align-items: center; font-size: 18px; word-break: break-all; }
+#kb-box .caret { width: 2px; height: 1.2em; margin-left: 1px; background: var(--accent); animation: kbcaret 1s steps(1) infinite; }
+@keyframes kbcaret { 50% { opacity: 0; } }
+#kb-keys { display: grid; gap: 6px; }
+.kb-row { display: flex; gap: 4px; }
+.kb-row.pad { padding: 0 5%; }
+.kb-row button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border-radius: 6px; font-size: 18px; }
+.kb-row button.w15 { flex-grow: 1.5; font-size: 13px; } .kb-row button.w5 { flex-grow: 5; font-size: 15px; }
+.kb-btns button { flex: 1 1 0; min-height: 48px; }
+#kb-status.ok { color: var(--ok); } #kb-status.bad { color: var(--bad); }
+html.sp-open { overflow: hidden; }
+html.sp-open #tabs, html.sp-open #now-dock { visibility: hidden; }
+#sp-scrim { position: fixed; inset: 0; z-index: 8; background: #07060bb3; }
+#sp-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; max-width: 520px; margin: 0 auto; max-height: var(--sp-max, 85vh); overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; background: var(--panel); border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; padding: 14px 16px max(24px, env(safe-area-inset-bottom)); }
+[data-skin="rack"] #sp-sheet { background: var(--bg); }
+.sps-now { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.sps-now .sps-art { flex: 0 0 64px; width: 64px; height: 64px; border-radius: 8px; background: center / cover no-repeat; }
+.sps-now .sps-art[hidden] { display: none; }
+.sps-text { flex: 1 1 0; min-width: 0; display: grid; }
+.sps-text b { font-size: 17px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sps-text small { font-size: 13px; line-height: 1.3; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sps-now .np-heart { flex: 0 0 48px; width: 48px; height: 48px; padding: 0; }
+.sps-ctl { display: flex; gap: 8px; }
+.sps-ctl button { flex: 1 1 0; min-height: 48px; padding: 0; }
+.sps-ctl svg { display: block; margin: 0 auto; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#sps-status.bad { color: var(--bad); }
+.sps-sec { min-width: 0; }
+.sps-sec h3 { margin: 6px 0; font-size: 14px; color: var(--dim); text-transform: none; letter-spacing: 0; }
+.sps-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.sps-strip::-webkit-scrollbar { display: none; }
+.sps-strip .spc { all: unset; box-sizing: border-box; flex: 0 0 96px; width: 96px; display: grid; gap: 4px; cursor: pointer; }
+.sps-strip .spc:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 8px; }
+.spc-art { display: block; width: 96px; height: 96px; border-radius: 8px; background: var(--well) center / cover no-repeat; border: 1px solid var(--line); box-sizing: border-box; }
+.spc-t { font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+[data-skin="rack"] #sp-sheet .spc-t, [data-skin="rack"] #sp-sheet .sps-text b { color: var(--text); }
+#kid-steps summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--dim); }
+#kid-steps ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+#kid-box .row { padding-top: 6px; }
+#kid-status.ok { color: var(--ok); } #kid-status.bad { color: var(--bad); }
+/* Kid mode on (<html data-kid>, set before first paint): no Settings tab, no link to a light's own settings, and the parent's lock button on Home. */
+html[data-kid] #tabs [data-tab="settings"], html[data-kid] #detail #adv { display: none; }
+#kid-unlock { display: none; width: 40px; min-height: 40px; height: 40px; padding: 0; flex: none; }
+html[data-kid] #kid-unlock { display: inline-grid; }
+#kid-unlock svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#kid-unlock.shake { animation: kid-shake .3s; }
+@keyframes kid-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { #kid-unlock.shake { animation: none; } }
+[data-skin="padd"] #kid-unlock { place-items: center; padding: 0; border-radius: 50%; }   /* PADD pushes a button's content to the bottom right: the lock sits in the middle of its disc */
+.say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- Big type ----------
+   For eyes that need it: <html data-big> (ui.js setBig, the Bigger / Smaller button in the home header) makes everything 1.4 times larger,
+   in any skin: text, emoji, sliders, switches and their tap areas. The page is then about 310 px wide in its own measure on a big phone,
+   so the home screen puts one tile on a row (names in full, and it scrolls).
+   These rules come last and start with html[data-big], so they outrank the layout rules of every skin. */
+html[data-big] body { zoom: 1.4; }
+html[data-big] #home header { flex-wrap: wrap; }
+html[data-big] .tiles, html[data-big] .rooms { grid-template-columns: minmax(0, 1fr); }
+html[data-big] .room-group.wide { grid-column: auto; }
+html[data-big] .scope.house { flex-wrap: wrap; }   /* the switch and Party move under the name */
+html[data-big] .scope.house p { white-space: normal; }
+html[data-big] .scope.house .acts { flex: 1 0 100%; grid-auto-flow: column; justify-content: space-between; align-items: center; }
+html[data-big] #detail #targets { flex-wrap: wrap; }
+html[data-big] #detail #targets button { flex: 1 1 40%; }
+
+/* ---------- Vertical sliders ----------
+   <html data-vertical> (ui.js setVertical, the Vertical sliders switch on the Settings view): the sliders on a light's screen (saturation, brightness,
+   white) stand upright, up means more. The home tiles keep their sideways drag. Every skin draws a track and its fill
+   as a horizontal gradient, so the input keeps its own shape (170 x 56) and is turned up by 90 degrees; the label is a fixed slot that holds it (72 x 260: the name wraps under it), with the
+   readout above and the name below. touch-action: none on the input, or iOS takes the drag for a scroll and sends pointercancel.
+   These rules come last and start with html[data-vertical], so they outrank the skins (like big type). */
+html[data-vertical] #detail #controls { display: flex; justify-content: space-around; gap: 8px; }
+html[data-vertical] #detail #controls > label { position: relative; flex: 0 0 72px; width: 72px; min-width: 0; height: 260px; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 0; font-size: 11px; letter-spacing: 0; line-height: 1.15; text-align: center; }
+html[data-vertical] #detail #controls > label > span { display: contents; }
+html[data-vertical] #detail #controls output { order: -1; align-self: center; font-size: 12px; white-space: nowrap; }
+html[data-vertical] #detail #controls input[type=range] { position: absolute; left: 50%; top: 50%; width: 170px; height: 56px; margin: 0; transform: translate(-50%, -50%) rotate(-90deg); touch-action: none; }
+#tvmax-val { min-width: 3ch; text-align: center; font-variant-numeric: tabular-nums; margin: 0 4px; }
+html[data-big] #egg .bar { flex-wrap: wrap; }   /* the picker takes a line of its own, so "The home" is not clipped */
+html[data-big] #egg .bar select { flex: 1 1 100%; }
+
+/* Home Assistant picker (Settings, Home): a row's platform sits under its name, and the area headings have room above. */
+#ha-list .item > span.nm { white-space: normal; }
+#ha-list .nm small { display: block; font-size: 12px; color: var(--dim); }
+#ha-list > .hint { padding-top: 10px; }
+
+/* The Drum machine page (drums.js). Every rule starts with #drums (or #play .drums-entry), so it outranks the skins' button rules. Colours come from the page's variables; the four 808 colours are fixed. */
+#drums { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#drums section { min-width: 0; }
+#drums label { min-width: 0; }
+#drums .d-btns { display: flex; gap: 8px; }
+#drums .d-btns button { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+/* "This one is on": the same fixed look for the pressed Play button and the current part, whatever the skin does to --text and --bg. */
+#drums button#drums-play[aria-pressed="true"], #drums button[data-part][aria-current="true"] { background: #efe9dc; color: #1a1208; border-color: #efe9dc; }
+#drums-seq { padding: 10px; }
+
+/* The four voices at a glance: the picked one is outlined, the playing step is lit down the rows. */
+#drums-rows { display: grid; gap: 6px; }
+#drums button.vrow { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; min-height: 44px; padding: 0 10px; text-align: left; font: inherit; text-transform: none; letter-spacing: 0; background: var(--well); color: #efe9dc; box-shadow: none; }   /* the rows have their own dark well, so their colours are fixed too */
+#drums button.vrow[aria-pressed="true"] { border-color: #efe9dc; box-shadow: inset 0 0 0 1px #efe9dc; }
+#drums .vrow b { flex: 0 0 2.9em; font-size: 13px; font-weight: 600; }
+#drums .vrow .cells { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; }
+#drums .vrow i { --c: #e8452c; height: 20px; border-radius: 2px; background: var(--off); }
+#drums .vrow i:nth-child(n+5) { --c: #f08a1d; }
+#drums .vrow i:nth-child(n+9) { --c: #f2c230; }
+#drums .vrow i:nth-child(n+13) { --c: #efe9dc; }
+#drums .vrow i:nth-child(4n+1):not(:first-child) { margin-left: 3px; }
+#drums .vrow i.on { background: var(--c); }
+#drums .vrow i.at { box-shadow: 0 0 0 2px #efe9dc; background: #a7a2b8; }
+#drums .vrow i.on.at { background: var(--c); filter: brightness(1.35); }
+
+/* The picked voice's sixteen steps, two rows of eight, a wider gap after every fourth. Red, orange, yellow, white. */
+#drums-pads { display: grid; gap: 6px; margin-top: 10px; }
+#drums .drow { display: flex; gap: 3px; }
+#drums .drow .pad:nth-child(4n+1):not(:first-child) { margin-left: 6px; }
+#drums button.pad { --c: #e8452c; flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0; border-radius: 8px; border: 2px solid color-mix(in srgb, var(--c) 45%, transparent); background: var(--well); color: #a7a2b8; font: inherit; font-size: 12px; text-transform: none; letter-spacing: 0; box-shadow: none; }
+#drums button.pad[data-g="1"] { --c: #f08a1d; }
+#drums button.pad[data-g="2"] { --c: #f2c230; }
+#drums button.pad[data-g="3"] { --c: #efe9dc; }
+#drums button.pad[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #1a1208; font-weight: 700; }
+#drums button.pad.at { box-shadow: 0 0 0 2px #efe9dc; }
+#drums button.pad[aria-pressed="true"].at { filter: brightness(1.3); }
+
+#drums .sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-top: 12px; }
+#drums .sliders:empty { display: none; }
+#drums-voice { padding-top: 10px; border-top: 1px solid var(--line); }
+#drums .sliders label span { display: flex; justify-content: space-between; gap: 6px; }
+
+#drums-songbox .item, #drums-mine .item { flex-wrap: wrap; gap: 8px; }
+#drums-songbox .item > select, #drums-mine .item > select { flex: 1 1 0; min-width: 0; max-width: none; }
+#drums-mine .item > button { flex: 0 0 auto; }
+#drums-whole-row { border-top: 1px solid var(--line); }
+#drums-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; padding-top: 8px; }
+#drums-parts[hidden] { display: none; }
+#drums button[data-part] { display: grid; gap: 0; align-content: center; justify-items: center; min-width: 0; min-height: 44px; padding: 2px 6px; font: inherit; text-transform: none; letter-spacing: 0; }
+#drums button[data-part] b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#drums button[data-part] small { font-size: 11px; opacity: .75; }
+#drums button[data-part][data-q] { outline: 2px dashed #f2c230; outline-offset: 2px; animation: drums-queued .7s steps(2, start) infinite; }
+@keyframes drums-queued { to { outline-color: transparent; } }
+#drums-reset { justify-self: stretch; }
+#drums-tv { margin: 0; text-align: center; }
+@media (prefers-reduced-motion: reduce) { #drums button[data-part][data-q] { animation: none; } }
+
+/* The entry on the Play screen, drawn like the Play button on Home. */
+#play .drums-entry { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 56px; padding: 6px 14px; text-align: left; font: inherit; text-transform: none; letter-spacing: 0; }
+
+/* Web edition only */
+html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#drums > header { display: none; }
+:focus-visible { outline: 3px solid #f2c230 !important; outline-offset: 2px; }
+#audio-unlock { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(13, 11, 20, .88); }
+#audio-unlock button { font-size: 28px; min-height: 96px; padding: 0 40px; }
