@@ -1,5 +1,21 @@
 # Session History
 
+## 2026-12-25 - FoxWord pages at /foxword/
+
+### Summary
+Philip asked for the FoxWord iPhone app's App Store pages to live on foxpress.dev. Added a product and support page and a privacy policy, in the app's own look (not the site's terminal theme), as static files with no build step.
+
+### What was done
+- `foxword/index.html`: what the app does, how the one-press shortcut works, a support FAQ, and the contact address the site already publishes (`build@foxpress.dev`).
+- `foxword/privacy/index.html`: privacy policy, in effect from 2026-12-25. Its claims were checked against the app's code (no network requests, data in the device keychain, an "Erase all my data" button).
+- `foxword/site.css`, `foxword/fonts/` (Bricolage Grotesque and Hanken Grotesk, SIL Open Font License), `foxword/licences.txt`, `foxword/shot.jpg` (a simulator capture with a demo game, no real person's game), `foxword/icon.png`.
+- The home page was not changed and does not link to these pages yet.
+
+### Current state
+- Live at https://foxpress.dev/foxword/ and https://foxpress.dev/foxword/privacy/ (used as the app's Support, Marketing and Privacy Policy URLs in App Store Connect).
+- The page says "Coming soon to the App Store". When the app is live, replace that pill with the App Store link.
+- The app's source and the listing text are in `~/Repositories/word-game-coach` (`store/listing.md`).
+
 ## 2026-03-13 - Bio Landing Page Creation
 
 ### Summary
